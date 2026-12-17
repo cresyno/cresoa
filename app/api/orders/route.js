@@ -1,4 +1,3 @@
-// app/api/orders/route.js
 import { NextResponse } from 'next/server';
 import { supabase } from '../../../lib/supabaseClient';
 import { supabaseAdmin } from '../../../lib/supabaseAdmin';
@@ -14,24 +13,35 @@ export async function GET(req) {
 
     const url = new URL(req.url);
     const businessId = url.searchParams.get('business_id');
+    const page = parseInt(url.searchParams.get('page') || '1');
+    const limit = parseInt(url.searchParams.get('limit') || '15');
+    
     if (!businessId) return NextResponse.json({ error: 'business_id is required' }, { status: 400 });
 
     // ─── VERIFY ACCESS ───
     const { data: membership } = await supabaseAdmin.from('business_memberships').select('id').eq('business_id', businessId).eq('user_id', user.id).maybeSingle();
     const { data: business } = await supabaseAdmin.from('businesses').select('owner_id').eq('id', businessId).single();
-    if (!membership && business?.owner_id !== user.id) return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+    
+    if (!membership && business?.owner_id !== user.id) {
+      return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+    }
+
+    // Calculate offset for pagination
+    const from = (page - 1) * limit;
+    const to = from + limit - 1;
 
     // ─── 1. Fetch Manual Orders ───
     const { data: manualOrders, error: manualError } = await supabaseAdmin
       .from('orders')
       .select(`*, customers (id, name, phone)`)
-      .eq('business_id', businessId);
+      .eq('business_id', businessId)
+      .order('created_at', { ascending: false })
+      .range(from, to);
 
-    if (manualError) console.error('Fetch manual orders error:', manualError);
+    if (manualError) throw new Error(manualError.message);
 
     const formattedManualOrders = (manualOrders || []).map(o => ({
       ...o,
-      // ✅ If it's tagged as website in the DB, keep it. Otherwise manual.
       source: o.source === 'website' ? 'website' : 'manual' 
     }));
 
@@ -39,18 +49,18 @@ export async function GET(req) {
     const { data: websiteOrders, error: websiteError } = await supabaseAdmin
       .from('public_orders')
       .select('*')
-      .eq('business_id', businessId);
+      .eq('business_id', businessId)
+      .order('created_at', { ascending: false })
+      .range(from, to);
 
-    if (websiteError) console.error('Fetch website orders error:', websiteError);
+    if (websiteError) throw new Error(websiteError.message);
 
-    // ✅ Map public orders to match the exact structure the UI expects
     const formattedWebsiteOrders = (websiteOrders || []).map(o => {
-      let title = 'Website Order'
+      let title = 'Website Order';
       if (o.items && Array.isArray(o.items) && o.items.length > 0) {
-        title = o.items[0].name
-        if (o.items.length > 1) title += ` +${o.items.length - 1} more`
+        title = o.items[0].name;
+        if (o.items.length > 1) title += ` +${o.items.length - 1} more`;
       }
-
       return {
         id: o.id,
         title: title,
@@ -58,27 +68,26 @@ export async function GET(req) {
         amount_paid: 0,
         current_status: o.status === 'new' ? 'Order placed' : o.status,
         created_at: o.created_at,
-        source: 'website', // ✅ Force website tag for public_orders
-        customers: {
-          name: o.customer_name || 'Guest Customer',
-          phone: o.customer_phone || ''
-        }
-      }
+        source: 'website',
+        customers: { name: o.customer_name || 'Guest Customer', phone: o.customer_phone || '' }
+      };
     });
 
-    // ─── 3. Merge ───
+    // ─── 3. Merge & Sort ───
     const allOrders = [...formattedManualOrders, ...formattedWebsiteOrders].sort(
       (a, b) => new Date(b.created_at) - new Date(a.created_at)
     );
 
-    return NextResponse.json({ success: true, orders: allOrders });
+    const hasMore = (manualOrders?.length === limit) || (websiteOrders?.length === limit);
+
+    return NextResponse.json({ success: true, orders: allOrders, hasMore });
   } catch (err) {
     console.error('Orders API error:', err);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: err.message || 'Internal server error' }, { status: 500 });
   }
 }
 
-// ─── POST (Manual creation - Keep as is) ───
+// ─── POST (Manual creation) ───
 export async function POST(req) {
   try {
     const authHeader = req.headers.get('authorization');
@@ -113,6 +122,6 @@ export async function POST(req) {
 
     return NextResponse.json({ success: true, order });
   } catch (err) {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: err.message || 'Internal server error' }, { status: 500 });
   }
-      }
+}

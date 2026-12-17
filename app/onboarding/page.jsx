@@ -12,129 +12,172 @@ export default function Onboarding() {
     if (currentSlide < 2) {
       setCurrentSlide(currentSlide + 1);
     } else {
-      router.push('/signup'); // Go to signup after the intro
+      router.push('/signup');
     }
   };
 
   return (
-    <div className="flex flex-col h-screen bg-[#F8FAFC] overflow-hidden relative font-sans">
+    <div className="relative flex flex-col h-[100dvh] w-full bg-white overflow-hidden font-sans select-none">
       
-      {/* Top Skip Button */}
-      <div className="flex justify-end p-6 pt-12 z-20 relative">
+      {/* Background Wave - Sits at the bottom behind everything */}
+      <img 
+        src="/images/wave-bg.png" 
+        alt="Wave Background" 
+        className="absolute bottom-0 left-0 w-full object-cover z-0 pointer-events-none" 
+      />
+
+      {/* Top Bar & Skip Button */}
+      <div className="flex justify-end items-center px-6 pt-12 pb-2 z-20 relative">
         <button 
-          onClick={() => router.push('/login')} 
-          className="text-[#0B1B3D] font-medium text-base"
+          onClick={() => router.push('/login')}
+          className="text-[#081B3D] font-semibold text-sm hover:opacity-70 transition-opacity"
         >
           Skip
         </button>
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col px-8 z-10 relative">
+      <div className="flex-1 flex flex-col relative z-10 overflow-hidden">
         
-        {/* Slide 1 */}
+        {/* SLIDE 1 */}
         {currentSlide === 0 && (
-          <div className="flex flex-col h-full animate-fade-in">
-            <h1 className="text-[40px] leading-[1.1] font-bold text-[#0B1B3D]">
-              Your business.<br/>Better, with<br/><span className="text-[#F5A623]">Cresoa.</span>
+          <div className="flex flex-col h-full animate-fade-in px-6 relative">
+            <h1 className="text-[38px] leading-[1.1] font-bold text-[#081B3D] mt-2">
+              Your business.<br/>Better, with<br/>
+              <span className="text-[#F5A623]">Cresoa.</span>
             </h1>
-            <p className="text-gray-600 mt-4 text-base leading-relaxed pr-4">
+            <p className="text-gray-500 mt-3 text-[15px] leading-relaxed pr-8 font-medium">
               Manage your orders, customers, inventory and payments — all in one powerful app.
             </p>
-            <div className="flex-1 relative mt-8 flex justify-center items-center">
-               {/* Add your actual image here later */}
-               <img src="/images/onboarding-1.png" alt="Dashboard Mockup" className="w-full h-auto object-contain max-h-[350px]" />
+            
+            {/* Image Container */}
+            <div className="absolute bottom-0 left-0 w-full flex justify-center items-end h-[55%]">
+              <img 
+                src="/images/slide1-graphic.png" 
+                alt="Dashboard" 
+                className="w-[105%] max-w-none object-contain object-bottom translate-y-6" 
+              />
             </div>
           </div>
         )}
 
-        {/* Slide 2 */}
+        {/* SLIDE 2 */}
         {currentSlide === 1 && (
-          <div className="flex flex-col h-full animate-fade-in">
-            <h1 className="text-[40px] leading-[1.1] font-bold text-[#0B1B3D]">
-              Your business<br/>deserves its own<br/><span className="text-[#F5A623]">website.</span>
+          <div className="flex flex-col h-full animate-fade-in px-6 relative">
+            <h1 className="text-[38px] leading-[1.1] font-bold text-[#081B3D] mt-2">
+              Your business<br/>deserves its own<br/>
+              <span className="text-[#F5A623]">website.</span>
             </h1>
-            <p className="text-gray-600 mt-4 text-base leading-relaxed pr-4">
+            <p className="text-gray-500 mt-3 text-[15px] leading-relaxed pr-8 font-medium">
               Create a stunning online store and reach more customers.
             </p>
-            <div className="flex-1 relative mt-8 flex justify-center items-center">
-               {/* Add your actual image here later */}
-               <img src="/images/onboarding-2.png" alt="Website Mockup" className="w-full h-auto object-contain max-h-[350px]" />
+            
+            {/* Image Container */}
+            <div className="absolute bottom-0 left-0 w-full flex justify-center items-end h-[60%]">
+              <img 
+                src="/images/slide2-graphic.png" 
+                alt="Website" 
+                className="w-[95%] object-contain object-bottom translate-y-4" 
+              />
             </div>
           </div>
         )}
 
-        {/* Slide 3 */}
+        {/* SLIDE 3 */}
         {currentSlide === 2 && (
-          <div className="flex flex-col h-full animate-fade-in">
-            <h1 className="text-[40px] leading-[1.1] font-bold text-[#0B1B3D]">
-              Less chasing.<br/><span className="text-[#F5A623]">More growing.</span>
+          <div className="flex flex-col h-full animate-fade-in px-6 relative">
+            <h1 className="text-[38px] leading-[1.1] font-bold text-[#081B3D] mt-2">
+              Less chasing.<br/>
+              <span className="text-[#F5A623]">More growing.</span>
             </h1>
-            <p className="text-gray-600 mt-4 text-base leading-relaxed pr-4">
+            <p className="text-gray-500 mt-3 text-[15px] leading-relaxed pr-8 font-medium">
               Track performance, manage operations and take your business further.
             </p>
             
-            <div className="mt-8 flex flex-col gap-4">
-              <div className="flex items-center gap-4 bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
-                <div className="bg-[#0B1B3D] p-3 rounded-full text-white"><BarChart3 size={20} /></div>
+            <div className="flex flex-col gap-3 mt-6 z-10">
+              {/* Feature 1 */}
+              <div className="flex items-center gap-4 bg-white/90 backdrop-blur-sm p-3 rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.06)] border border-gray-100">
+                <div className="w-10 h-10 rounded-full bg-[#081B3D] flex items-center justify-center flex-shrink-0">
+                  <BarChart3 className="text-white w-5 h-5" />
+                </div>
                 <div>
-                  <h3 className="font-semibold text-[#0B1B3D] text-sm">Business Analytics</h3>
-                  <p className="text-xs text-gray-500">Know your numbers</p>
+                  <h3 className="font-bold text-[#081B3D] text-[15px]">Business Analytics</h3>
+                  <p className="text-[13px] text-gray-500 font-medium">Know your numbers</p>
                 </div>
               </div>
-              <div className="flex items-center gap-4 bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
-                <div className="bg-[#00A651] p-3 rounded-full text-white"><ShoppingCart size={20} /></div>
+              
+              {/* Feature 2 */}
+              <div className="flex items-center gap-4 bg-white/90 backdrop-blur-sm p-3 rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.06)] border border-gray-100">
+                <div className="w-10 h-10 rounded-full bg-[#081B3D] flex items-center justify-center flex-shrink-0">
+                  <ShoppingCart className="text-white w-5 h-5" />
+                </div>
                 <div>
-                  <h3 className="font-semibold text-[#0B1B3D] text-sm">Order Management</h3>
-                  <p className="text-xs text-gray-500">Stay on top of orders</p>
+                  <h3 className="font-bold text-[#081B3D] text-[15px]">Order Management</h3>
+                  <p className="text-[13px] text-gray-500 font-medium">Stay on top of orders</p>
                 </div>
               </div>
-              <div className="flex items-center gap-4 bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
-                <div className="bg-[#F5A623] p-3 rounded-full text-white"><Wallet size={20} /></div>
+
+              {/* Feature 3 */}
+              <div className="flex items-center gap-4 bg-white/90 backdrop-blur-sm p-3 rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.06)] border border-gray-100">
+                <div className="w-10 h-10 rounded-full bg-[#081B3D] flex items-center justify-center flex-shrink-0">
+                  <Wallet className="text-white w-5 h-5" />
+                </div>
                 <div>
-                  <h3 className="font-semibold text-[#0B1B3D] text-sm">Payments & Invoices</h3>
-                  <p className="text-xs text-gray-500">Get paid, effortlessly</p>
+                  <h3 className="font-bold text-[#081B3D] text-[15px]">Payments & Invoices</h3>
+                  <p className="text-[13px] text-gray-500 font-medium">Get paid, effortlessly</p>
                 </div>
               </div>
+            </div>
+
+            {/* Slide 3 Graphic (Chart) */}
+            <div className="absolute bottom-0 right-0 w-[45%] z-0 opacity-90">
+              <img src="/images/slide3-graphic.png" alt="Growth" className="w-full object-contain object-bottom" />
             </div>
           </div>
         )}
       </div>
 
-      {/* Bottom Area (Waves, Dots, Buttons) */}
-      <div className="relative pt-10 pb-8 px-8">
+      {/* Footer Controls (Dots & Buttons) */}
+      <div className="relative z-20 px-6 pb-8 pt-4 flex flex-col items-center w-full mt-auto">
         
-        {/* Decorative Background Waves */}
-        <div className="absolute bottom-0 left-0 w-full h-40 bg-[#0B1B3D] rounded-t-[100%] scale-x-150 translate-y-12 -z-10"></div>
-        <div className="absolute bottom-0 left-0 w-full h-36 bg-[#00A651] rounded-t-[100%] scale-x-150 translate-y-14 -z-20 opacity-80"></div>
-
-        {/* Pagination Dots */}
-        <div className="flex justify-center gap-2 mb-8 relative z-10">
+        {/* Dots */}
+        <div className="flex justify-center gap-2 mb-6">
           {[0, 1, 2].map((index) => (
-            <div
+            <div 
               key={index}
-              className={`h-2.5 rounded-full transition-all duration-300 ${
-                index === currentSlide ? 'w-8 bg-[#F5A623]' : 'w-2.5 bg-gray-300'
+              className={`h-2 rounded-full transition-all duration-300 ${
+                index === currentSlide ? 'w-6 bg-[#F5A623]' : 'w-2 bg-gray-300'
               }`}
             />
           ))}
         </div>
 
-        {/* Buttons */}
-        <div className="relative z-10 flex flex-col gap-3">
-          <button
+        {/* Buttons based on Slide */}
+        {currentSlide < 2 ? (
+          <button 
             onClick={handleNext}
-            className={`w-full font-semibold py-4 rounded-full flex items-center justify-center gap-2 transition-colors ${
-              currentSlide === 2 
-                ? 'bg-[#F5A623] text-[#0B1B3D] hover:bg-yellow-500' 
-                : 'bg-[#0B1B3D] text-white hover:bg-[#1a2e5c]'
-            }`}
+            className="w-full bg-[#081B3D] text-white font-semibold py-4 rounded-full flex items-center justify-center gap-2 hover:bg-[#122a5c] transition-colors shadow-lg shadow-blue-900/20"
           >
-            {currentSlide === 2 ? 'Create an Account' : 'Next'}
-            {currentSlide < 2 && <ArrowRight size={20} />}
+            Next <ArrowRight size={20} />
           </button>
-        </div>
+        ) : (
+          <div className="w-full flex flex-col gap-3">
+            <button 
+              onClick={() => router.push('/signup')}
+              className="w-full bg-[#F5A623] text-[#081B3D] font-bold py-4 rounded-full hover:bg-yellow-500 transition-colors shadow-lg shadow-yellow-600/20"
+            >
+              Create an Account
+            </button>
+            <button 
+              onClick={() => router.push('/login')}
+              className="w-full bg-white text-[#081B3D] font-bold py-4 rounded-full border-2 border-[#081B3D] hover:bg-gray-50 transition-colors"
+            >
+              Sign In
+            </button>
+          </div>
+        )}
       </div>
+
     </div>
   );
 }

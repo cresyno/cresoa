@@ -1,38 +1,37 @@
 'use client';
-import { useClientSearchParams as useSearchParams } from '@/lib/useClientSearchParams';
-import { Suspense } from 'react'
+import { Suspense } from 'react';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react'
-import TessaFloatingWidget from '@/components/support/TessaFloatingWidget'
+import { useEffect, useState } from 'react';
+import TessaFloatingWidget from '@/components/support/TessaFloatingWidget';
 
 export default function ClientLayout({ children }) {
-  const pathname = usePathname()
-  const isTrackingPage = pathname?.startsWith('/track/')
-  const isTessaPage = pathname?.startsWith('/dashboard/tessa')
-  const [theme, setTheme] = useState('light')
+  const pathname = usePathname();
+  const isTessaPage = pathname?.startsWith('/dashboard/tessa');
+  const [theme, setTheme] = useState('light');
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem('cresoa-theme')
+    const savedTheme = localStorage.getItem('cresoa-theme');
     if (savedTheme) {
-      setTheme(savedTheme)
-      document.documentElement.setAttribute('data-theme', savedTheme)
+      setTheme(savedTheme);
+      document.documentElement.setAttribute('data-theme', savedTheme);
     } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      setTheme('dark')
-      document.documentElement.setAttribute('data-theme', 'dark')
+      setTheme('dark');
+      document.documentElement.setAttribute('data-theme', 'dark');
     }
-  }, [])
+  }, []);
 
   return (
     <>
       {children}
 
-      {/* ✅ FIX: Wrap Tessa in Suspense because it uses useSearchParams() */}
+      {/* Tessa AI Widget */}
       {pathname?.startsWith('/dashboard') && !isTessaPage && (
         <Suspense fallback={null}>
           <TessaFloatingWidget />
         </Suspense>
       )}
 
+      {/* Global styles - removed hardcoded dark background so our new UI shines */}
       <style>{`
         :root {
           --color-bg: #F7F5F0;
@@ -46,6 +45,9 @@ export default function ClientLayout({ children }) {
           --color-danger: #D9534F;
           --shadow: 0 4px 16px rgba(15,43,74,0.06);
         }
+        
+        /* We only apply dark mode to specific elements if needed, 
+           but we removed the forced body background so Tailwind works */
         [data-theme="dark"] {
           --color-bg: #12121A;
           --color-card: #1E1E2A;
@@ -58,14 +60,13 @@ export default function ClientLayout({ children }) {
           --color-danger: #D9534F;
           --shadow: 0 4px 16px rgba(0,0,0,0.3);
         }
+
+        /* Crucial fix: Removed background override on body */
         body {
-          background: var(--color-bg);
-          color: var(--color-text);
-          transition: background 0.3s ease, color 0.3s ease;
           margin: 0;
           font-family: 'Inter', -apple-system, sans-serif;
         }
       `}</style>
     </>
-  )
+  );
 }

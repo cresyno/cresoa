@@ -2,166 +2,146 @@ import { NextResponse } from 'next/server';
 import { supabase } from '../../../lib/supabaseClient';
 import { supabaseAdmin } from '../../../lib/supabaseAdmin';
 
-// ─── GET: Fetch customers ───
+// ─── GET: Fetch paginated customers with their order stats ───
 export async function GET(req) {
   try {
     const authHeader = req.headers.get('authorization');
-    if (!authHeader) {
-      return NextResponse.json({ error: 'Missing authorization header' }, { status: 401 });
-    }
+    if (!authHeader) return NextResponse.json({ error: 'Missing authorization header' }, { status: 401 });
+    
     const token = authHeader.replace('Bearer ', '');
     const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const url = new URL(req.url);
     const businessId = url.searchParams.get('business_id');
-    if (!businessId) {
-      return NextResponse.json({ error: 'business_id is required' }, { status: 400 });
-    }
+    const page = parseInt(url.searchParams.get('page') || '1');
+    const limit = parseInt(url.searchParams.get('limit') || '15');
+    
+    if (!businessId) return NextResponse.json({ error: 'business_id is required' }, { status: 400 });
 
     // Verify access
-    const { data: membership } = await supabaseAdmin
-      .from('business_memberships')
-      .select('id')
-      .eq('business_id', businessId)
-      .eq('user_id', user.id)
-      .maybeSingle();
+    const { data: membership } = await supabaseAdmin.from('business_memberships').select('id').eq('business_id', businessId).eq('user_id', user.id).maybeSingle();
+    const { data: business } = await supabaseAdmin.from('businesses').select('owner_id').eq('id', businessId).single();
+    if (!membership && business?.owner_id !== user.id) return NextResponse.json({ error: 'Access denied' }, { status: 403 });
 
-    const { data: business } = await supabaseAdmin
-      .from('businesses')
-      .select('owner_id')
-      .eq('id', businessId)
-      .single();
+    // Calculate offset
+    const from = (page - 1) * limit;
+    const to = from + limit - 1;
 
-    if (!membership && business?.owner_id !== user.id) {
-      return NextResponse.json({ error: 'You do not have access to this business' }, { status: 403 });
-    }
-
-    // Fetch customers
+    // 1. Fetch paginated customers
     const { data: customers, error: fetchError } = await supabaseAdmin
       .from('customers')
       .select('*')
       .eq('business_id', businessId)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .range(from, to);
 
-    if (fetchError) {
-      console.error('Fetch error:', fetchError);
-      return NextResponse.json({ error: fetchError.message }, { status: 500 });
+    if (fetchError) throw new Error(fetchError.message);
+
+    if (!customers || customers.length === 0) {
+      return NextResponse.json({ success: true, customers: [], hasMore: false });
     }
 
-    return NextResponse.json({ success: true, customers });
+    // 2. N+1 Fix: Fetch orders for ONLY these 15 customers in a single query
+    const customerIds = customers.map(c => c.id);
+    const { data: orders } = await supabaseAdmin
+      .from('orders')
+      .select('customer_id, price, amount_paid, created_at')
+      .in('customer_id', customerIds);
+
+    // 3. Aggregate stats in memory
+    const now = new Date();
+    const ninetyDaysAgo = new Date(now.setDate(now.getDate() - 90));
+
+    const customersWithStats = customers.map(customer => {
+      const customerOrders = orders?.filter(o => o.customer_id === customer.id) || [];
+      
+      let totalSpent = 0;
+      let totalOwing = 0;
+      let hasRecentOrder = false;
+
+      customerOrders.forEach(o => {
+        totalSpent += Number(o.amount_paid || 0);
+        totalOwing += Math.max(0, Number(o.price || 0) - Number(o.amount_paid || 0));
+        if (new Date(o.created_at) >= ninetyDaysAgo) hasRecentOrder = true;
+      });
+
+      const isActive = hasRecentOrder || totalOwing > 0;
+
+      return {
+        ...customer,
+        orderCount: customerOrders.length,
+        totalSpent,
+        totalOwing,
+        isActive
+      };
+    });
+
+    return NextResponse.json({ 
+      success: true, 
+      customers: customersWithStats, 
+      hasMore: customers.length === limit 
+    });
+
   } catch (err) {
-    console.error('GET error:', err);
+    console.error('GET customers error:', err);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
 
-// ─── POST: Create customer ───
+// ─── POST: Create a new customer ───
 export async function POST(req) {
   try {
-    // 1. Authentication
     const authHeader = req.headers.get('authorization');
-    if (!authHeader) {
-      return NextResponse.json({ error: 'Missing authorization header' }, { status: 401 });
-    }
+    if (!authHeader) return NextResponse.json({ error: 'Missing authorization header' }, { status: 401 });
     const token = authHeader.replace('Bearer ', '');
     const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-    if (authError || !user) {
-      console.error('Auth error:', authError);
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+    const body = await req.json();
+    const { business_id, name, phone, email } = body;
+
+    if (!business_id || !name || !phone) {
+      return NextResponse.json({ error: 'Business ID, name, and phone are required' }, { status: 400 });
     }
 
-    // 2. Parse request body
-    let body;
-    try {
-      body = await req.json();
-    } catch (parseError) {
-      console.error('Parse error:', parseError);
-      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
-    }
+    // Verify access
+    const { data: membership } = await supabaseAdmin.from('business_memberships').select('id').eq('business_id', business_id).eq('user_id', user.id).maybeSingle();
+    const { data: business } = await supabaseAdmin.from('businesses').select('owner_id').eq('id', business_id).single();
+    if (!membership && business?.owner_id !== user.id) return NextResponse.json({ error: 'Access denied' }, { status: 403 });
 
-    console.log('📥 API received body:', body);
-
-    const { business_id, first_name, last_name, phone, email, gender, age_category, address, notes, measurements } = body;
-
-    // 3. Validate required fields
-    if (!business_id) {
-      return NextResponse.json({ error: 'Business ID is required' }, { status: 400 });
-    }
-    if (!first_name || !last_name) {
-      return NextResponse.json({ error: 'First name and last name are required' }, { status: 400 });
-    }
-    if (!phone || phone.length !== 11) {
-      return NextResponse.json({ error: 'Phone must be exactly 11 digits' }, { status: 400 });
-    }
-    if (!gender) {
-      return NextResponse.json({ error: 'Gender is required' }, { status: 400 });
-    }
-    if (!age_category) {
-      return NextResponse.json({ error: 'Age category is required' }, { status: 400 });
-    }
-
-    // 4. Verify access
-    const { data: membership } = await supabaseAdmin
-      .from('business_memberships')
-      .select('id')
-      .eq('business_id', business_id)
-      .eq('user_id', user.id)
-      .maybeSingle();
-
-    const { data: business } = await supabaseAdmin
-      .from('businesses')
-      .select('owner_id')
-      .eq('id', business_id)
-      .single();
-
-    if (!membership && business?.owner_id !== user.id) {
-      console.error('Access denied for user', user.id, 'to business', business_id);
-      return NextResponse.json({ error: 'You do not have access to this business' }, { status: 403 });
-    }
-
-    // 5. Insert customer
-    const insertData = {
-      business_id,
-      first_name: first_name.trim(),
-      last_name: last_name.trim(),
-      phone: phone.replace(/\D/g, ''),
-      email: email || null,
-      gender,
-      age_category,
-      address: address || null,
-      notes: notes || null,
-      measurements: measurements || {},
-    };
-
-    console.log('📤 Inserting:', insertData);
+    // Split name for backwards compatibility with your DB
+    const names = name.trim().split(/\s+/);
+    const firstName = names.shift() || '';
+    const lastName = names.join(' ') || firstName;
 
     const { data: customer, error: insertError } = await supabaseAdmin
       .from('customers')
-      .insert(insertData)
+      .insert({
+        business_id,
+        name: name.trim(),
+        first_name: firstName,
+        last_name: lastName,
+        phone: phone.replace(/\D/g, '').slice(0, 11), // Safe phone
+        email: email || null,
+        measurements: {} // Initialize empty
+      })
       .select()
       .single();
 
-    if (insertError) {
-      console.error('Insert error:', insertError);
-      return NextResponse.json({ error: insertError.message, details: insertError }, { status: 500 });
-    }
+    if (insertError) throw new Error(insertError.message);
 
-    console.log('✅ Customer inserted:', customer);
-
-    // 6. Log activity
+    // Log activity
     await supabaseAdmin.from('business_activity_logs').insert({
       business_id,
       performed_by: user.id,
       action: 'customer_created',
-      details: { first_name, last_name }
+      details: { name: name.trim(), customer_id: customer.id }
     });
 
     return NextResponse.json({ success: true, customer });
   } catch (err) {
-    console.error('POST error:', err);
-    return NextResponse.json({ error: 'Internal server error: ' + err.message }, { status: 500 });
+    console.error('POST customer error:', err);
+    return NextResponse.json({ error: err.message || 'Internal server error' }, { status: 500 });
   }
-        }
+}

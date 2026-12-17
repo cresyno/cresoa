@@ -1,48 +1,43 @@
-// app/api/create-business/route.js
-
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { supabase } from '../../../lib/supabaseClient'
 
 export const dynamic = 'force-dynamic'
 
-export async function POST() {
+export async function POST(req) {
   try {
-    // 1. Get the logged-in user from the normal client (uses cookie session)
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    // 1. Get the token from the frontend request headers
+    const authHeader = req.headers.get('Authorization')
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return NextResponse.json({ error: 'Unauthorized: No token provided.' }, { status: 401 })
     }
+    
+    const token = authHeader.split(' ')[1]
 
-    // 2. Create an admin client with the service role key
+    // 2. Create the admin client
     const supabaseAdmin = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL,
       process.env.SUPABASE_SERVICE_ROLE_KEY
     )
 
-    // 3. Check if business already exists
-    const { data: existing } = await supabaseAdmin
-      .from('businesses')
-      .select('id')
-      .eq('owner_id', user.id)
-      .single()
-
-    if (existing) {
-      return NextResponse.json({
-        success: true,
-        message: 'Business already exists',
-        business: existing,
-      })
+    // 3. Verify the user using the token
+    const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token)
+    if (authError || !user) {
+      return NextResponse.json({ error: 'Unauthorized: Invalid token.' }, { status: 401 })
     }
 
-    // 4. Insert new business record
+    // 4. Get the data from the frontend form
+    const body = await req.json()
+    const { businessName, industry, description, salesType, state, city, features } = body
+
+    // 5. Insert new business record
     const newBusiness = {
       owner_id: user.id,
-      name: user.user_metadata?.business_name || 'My Business',
-      phone: '',
-      location: '',
-      sector: 'Fashion & Custom Wear',
-      business_type: 'Fashion Designer',
+      name: businessName,
+      location: `${city}, ${state}, Nigeria`,
+      sector: industry,
+      business_type: salesType,
+      description: description,
+      features: features, 
       onboarding_completed: true,
       plan: 'free',
       plan_status: 'active',
@@ -58,8 +53,8 @@ export async function POST() {
       .single()
 
     if (error) {
-      console.error('Insert error:', error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      console.error('SUPABASE INSERT ERROR:', error)
+      return NextResponse.json({ error: error.message, details: error.details }, { status: 500 })
     }
 
     return NextResponse.json({
@@ -69,7 +64,7 @@ export async function POST() {
     })
 
   } catch (error) {
-    console.error('Create business error:', error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    console.error('SERVER ERROR:', error)
+    return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 })
   }
-  }
+}

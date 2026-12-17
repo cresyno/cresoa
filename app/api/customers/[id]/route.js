@@ -207,10 +207,12 @@ export async function PATCH(req, { params }) {
       );
     }
 
-    // ─── Prepare safe update ───
+    // ─── Prepare safe update (ADDED EMAIL AND ADDRESS) ───
     const updateData = {
       name: updatedName,
       phone: updatedPhone,
+      email: typeof body.email === 'string' ? body.email.trim() : customer.email,
+      address: typeof body.address === 'string' ? body.address.trim() : customer.address,
       notes:
         typeof body.notes === 'string'
           ? body.notes.trim()
@@ -267,7 +269,8 @@ export async function PATCH(req, { params }) {
       { status: 500 }
     );
   }
-        }
+}
+
 // ─── DELETE: Remove customer and their orders ───
 export async function DELETE(req, { params }) {
   try {
