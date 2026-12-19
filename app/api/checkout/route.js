@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server'
-import crypto from 'crypto'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 
 export const dynamic = 'force-dynamic'
@@ -25,14 +24,14 @@ export async function POST(req) {
     if (!page) throw new Error('Store not found')
     const businessId = page.business_id
 
-    const email = form.email || `pay+${crypto.randomBytes(4).toString('hex')}@cresoa.com.ng`
+    const emailRand = crypto.getRandomValues(new Uint8Array(4))
+    const email = form.email || `pay+${Array.from(emailRand, b => b.toString(16).padStart(2, '0')).join('')}@cresoa.com.ng`
     const amountKobo = Math.round(totalAmount * 100)
     const modePrefix = secret.startsWith('sk_test') ? 'test_' : ''
-    const reference = `cso_${modePrefix}${crypto.randomBytes(12).toString('hex')}`
+    const refRand = crypto.getRandomValues(new Uint8Array(12))
+    const reference = `cso_${modePrefix}${Array.from(refRand, b => b.toString(16).padStart(2, '0')).join('')}`
 
     const origin = req.headers.get('origin') || new URL(req.url).origin
-    
-    // ✅ FIX: Removed '?reference=...' from the URL. Paystack will append it automatically.
     const callbackUrl = `${origin}/${slug}/success`
 
     const payload = {
@@ -40,7 +39,7 @@ export async function POST(req) {
       amount: amountKobo,
       currency: 'NGN',
       reference,
-      callback_url: callbackUrl, 
+      callback_url: callbackUrl,
       metadata: {
         business_id: businessId,
         cart: cart,
@@ -55,7 +54,7 @@ export async function POST(req) {
       headers: { Authorization: `Bearer ${secret}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     })
-    
+
     const json = await res.json().catch(() => null)
     if (!res.ok || !json?.status) {
       throw new Error(`Paystack Error: ${json?.message || 'Failed to initialize'}`)

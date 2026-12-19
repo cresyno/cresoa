@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server'
-import crypto from 'crypto'
 import { supabaseAdmin } from '../../../../lib/supabaseAdmin'
 import { getUsablePayout } from '../../../../lib/payments'
 
@@ -62,7 +61,8 @@ export async function POST(req, { params }) {
 
   const fee = platformFeeKobo(amountKobo)
   const modePrefix = secret.startsWith('sk_test') ? 'test_' : ''
-  const reference = `cso_${modePrefix}${crypto.randomBytes(12).toString('hex')}`
+  const rand = crypto.getRandomValues(new Uint8Array(12))
+  const reference = `cso_${modePrefix}${Array.from(rand, b => b.toString(16).padStart(2, '0')).join('')}`
 
   const { data: intent, error: insErr } = await supabaseAdmin
     .from('payment_intents')
@@ -95,8 +95,8 @@ export async function POST(req, { params }) {
   }
   if (payout.payout_mode === 'direct') {
     payload.subaccount = payout.paystack_subaccount_code
-    payload.transaction_charge = fee // flat kobo that goes to Cresoa
-    payload.bearer = 'subaccount'    // merchant bears Paystack's fee
+    payload.transaction_charge = fee
+    payload.bearer = 'subaccount'
   }
 
   const res = await fetch('https://api.paystack.co/transaction/initialize', {
