@@ -11,7 +11,6 @@
   "dependencies": {
     "@capacitor/android": "^8.6.2",
     "@capacitor/core": "^8.6.2",
-    "@next/swc-wasm-nodejs": "^16.4.6",
     "@supabase/auth-helpers-nextjs": "^0.10.0",
     "@supabase/ssr": "^0.5.1",
     "@supabase/supabase-js": "^2.39.0",
@@ -19,16 +18,16 @@
     "jsonwebtoken": "^9.0.2",
     "jspdf": "^2.5.1",
     "lucide-react": "^1.77.0",
-    "next": "^15.0.0-rc.1",
+    "next": "^15.5.31",
     "nodemailer": "^6.9.13",
-    "react": "^19.0.0-rc.1",
-    "react-dom": "^19.0.0-rc.1"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.2",
     "autoprefixer": "^10.7.0",
     "eslint": "^8.56.0",
-    "eslint-config-next": "14.2.35",
+    "eslint-config-next": "^15.5.31",
     "ignore-loader": "^0.1.2",
     "postcss": "^8.5.33",
     "tailwindcss": "^3.4.1"
