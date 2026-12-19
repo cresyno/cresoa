@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server'
-import crypto from 'crypto'
 import { createClient } from '@supabase/supabase-js'
 
 export const dynamic = 'force-dynamic'
@@ -14,12 +13,26 @@ const PLAN_PRICES_NAIRA = { starter: 3500, pro: 9500 }
 
 const ok = (extra = {}) => NextResponse.json({ received: true, ...extra })
 
-function validSignature(body, signature, secret) {
+async function validSignature(body, signature, secret) {
   if (!signature) return false
-  const expected = crypto.createHmac('sha512', secret).update(body).digest('hex')
-  const a = Buffer.from(signature, 'utf8')
-  const b = Buffer.from(expected, 'utf8')
-  return a.length === b.length && crypto.timingSafeEqual(a, b)
+  const encoder = new TextEncoder()
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(secret),
+    { name: 'HMAC', hash: 'SHA-512' },
+    false,
+    ['sign']
+  )
+  const sigBuf = await crypto.subtle.sign('HMAC', key, encoder.encode(body))
+  const expected = Array.from(new Uint8Array(sigBuf))
+    .map(b => b.toString(16).padStart(2, '0'))
+    .join('')
+  if (expected.length !== signature.length) return false
+  let diff = 0
+  for (let i = 0; i < expected.length; i++) {
+    diff |= expected.charCodeAt(i) ^ signature.charCodeAt(i)
+  }
+  return diff === 0
 }
 
 async function verifyWithPaystack(reference, secret) {
@@ -37,50 +50,46 @@ async function handleOrderPayment(data, secret) {
   if (!verified || verified.status !== 'success' || verified.currency !== 'NGN') {
     return { status: 'needs_review', note: 'verification did not confirm success' }
   }
-  
+
   const { data: result, error } = await db.rpc('apply_order_payment', {
     p_reference: verified.reference,
     p_amount_kobo: verified.amount,
     p_paystack_fee_kobo: verified.fees ?? 0,
   })
-  
+
   if (error) throw new Error(`RPC Error: ${error.message}`)
 
-  // ✅ Find the Order ID
   let orderId = data.metadata?.order_id
   if (!orderId) {
     const { data: intent } = await db.from('payment_intents').select('order_id').eq('reference', verified.reference).maybeSingle()
     if (intent) orderId = intent.order_id
   }
 
-  // ✅ Deduct Stock using the CORRECT table and column
   if (orderId) {
     const { data: order } = await db.from('orders').select('custom_fields').eq('id', orderId).maybeSingle()
     const cart = order?.custom_fields?.cart
-    
+
     if (Array.isArray(cart)) {
       for (const item of cart) {
         const productId = item.id || item.product_id
         const qty = Number(item.quantity) || 1
-        
+
         if (productId) {
-          // FETCHING FROM inventory_items
           const { data: prod } = await db
-            .from('inventory_items') 
+            .from('inventory_items')
             .select('quantity_on_hand')
             .eq('id', productId)
             .maybeSingle()
-            
+
           if (prod) {
             const currentStock = Number(prod.quantity_on_hand) || 0
             const newStock = Math.max(0, currentStock - qty)
-            
-            // UPDATING quantity_on_hand IN inventory_items
+
             await db
               .from('inventory_items')
               .update({ quantity_on_hand: newStock })
               .eq('id', productId)
-              
+
             console.log(`[WEBHOOK] Successfully reduced stock for ${productId} from ${currentStock} to ${newStock}`)
           }
         }
@@ -140,7 +149,7 @@ export async function POST(request) {
   if (!secret) return NextResponse.json({ error: 'Not configured' }, { status: 500 })
 
   const body = await request.text()
-  if (!validSignature(body, request.headers.get('x-paystack-signature'), secret)) {
+  if (!(await validSignature(body, request.headers.get('x-paystack-signature'), secret))) {
     return NextResponse.json({ error: 'Invalid signature' }, { status: 401 })
   }
 
@@ -175,7 +184,7 @@ export async function POST(request) {
   try {
     const kind = data.metadata && data.metadata.kind
     const isOrderPayment = kind === 'order_payment' || kind === 'storefront_checkout'
-    
+
     const outcome = isOrderPayment
       ? await handleOrderPayment(data, secret)
       : await handleSubscription(data)
@@ -191,4 +200,4 @@ export async function POST(request) {
     console.error('Webhook processing failed:', reference, err && err.message)
     return NextResponse.json({ error: 'Processing failed' }, { status: 500 })
   }
-        }
+}
