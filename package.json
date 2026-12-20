@@ -30,6 +30,7 @@
     "eslint-config-next": "^15.5.31",
     "ignore-loader": "^0.1.2",
     "postcss": "^8.5.33",
-    "tailwindcss": "^3.4.1"
+    "tailwindcss": "^3.4.1",
+    "wrangler": "^4.176.0"
   }
 }
