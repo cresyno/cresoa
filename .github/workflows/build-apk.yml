@@ -49,6 +49,7 @@ jobs:
           rm -rf app/track app/accept-beta app/accept-invite app/beta app/verify-email
           rm -rf app/debug-business app/faq app/fashion app/forgot-password app/learn
           rm -rf app/payments-setup app/pricing app/printing app/repairs app/reset-password
+rm -rf "app/[slug]"
 
       - name: Build Next.js
         run: BUILD_TARGET=mobile npm run build
