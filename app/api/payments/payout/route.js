@@ -57,7 +57,7 @@ export async function POST(req) {
   const { data: existing } = await supabaseAdmin
     .from('merchant_payout_accounts').select('*').eq('business_id', body.business_id).maybeSingle()
 
-  const fp = keyFingerprint()
+  const fp = await keyFingerprint()
   let code = existing && existing.key_fingerprint === fp ? existing.paystack_subaccount_code : null
 
   if (code) {

@@ -1,6 +1,5 @@
 'use client';
 
-}
 // app/[slug]/portfolio/page.js
 import { useState, useEffect } from 'react'
 import { useParams } from 'next/navigation';
