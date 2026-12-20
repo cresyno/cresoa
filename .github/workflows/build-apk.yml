@@ -6,65 +6,64 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          
+
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '21'
-          
+
       - name: Install dependencies
-        run: npm ci
-        
+        run: npm ci --legacy-peer-deps
+
       - name: Force Mobile Config & Cleanup
         run: |
-          # Force the correct next.config.js directly on the server
+          # Force the correct next.config.js on the server (deprecated keys removed)
           cat << 'EOF' > next.config.js
           /** @type {import('next').NextConfig} */
           const nextConfig = {
-            swcMinify: false,
             output: 'export',
             images: { unoptimized: true },
-            experimental: {
-              missingSuspenseWithCSRBailout: false,
-            },
           };
           module.exports = nextConfig;
           EOF
-          
-          # Move API outside the app folder
+
+          # Move API outside the app folder (static export can't include server routes)
           mv app/api ./api_backup
-          
+
           # Delete sitemaps
           rm -f app/sitemap.js app/sitemap.ts
-          
-          # Delete public pages
-          rm -rf app/track app/accept-beta app/accept-invite app/beta app/verify-email "app/[slug]"
-          rm -rf app/debug-business app/faq app/fashion app/forgot-password app/learn app/onboarding
-          rm -rf app/payments-setup app/pricing app/printing app/repairs app/reset-password app/support app/welcome
-          
+
+          # Delete edge-runtime image routes (ImageResponse not supported with output: export)
+          rm -f app/opengraph-image.tsx app/opengraph-image.ts app/opengraph-image.jsx app/opengraph-image.js
+          rm -f app/twitter-image.tsx app/twitter-image.ts app/twitter-image.jsx app/twitter-image.js
+          rm -f app/icon.tsx app/icon.ts app/icon.jsx app/icon.js
+          rm -f app/apple-icon.tsx app/apple-icon.ts app/apple-icon.jsx app/apple-icon.js
+
+          # Delete public marketing/auth routes not needed in the mobile app
+          rm -rf app/track app/accept-beta app/accept-invite app/beta app/verify-email
+          rm -rf app/debug-business app/faq app/fashion app/forgot-password app/learn
+          rm -rf app/payments-setup app/pricing app/printing app/repairs app/reset-password
+
       - name: Build Next.js
         run: BUILD_TARGET=mobile npm run build
         env:
-          # These are the critical variables your frontend needs!
           NEXT_PUBLIC_SUPABASE_URL: 'https://placeholder.supabase.co'
           NEXT_PUBLIC_SUPABASE_ANON_KEY: 'placeholder-key'
-          SUPABASE_URL: 'https://placeholder.supabase.co'
-          SUPABASE_KEY: 'placeholder-key'
-          
+
       - name: Sync Capacitor
         run: npx cap sync android
-        
+
       - name: Build APK
         run: |
           cd android
           ./gradlew assembleDebug
-          
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
