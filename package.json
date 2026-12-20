@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.2",
+    "@opennextjs/cloudflare": "^1.21.2",
     "autoprefixer": "^10.7.0",
     "eslint": "^8.56.0",
     "eslint-config-next": "^15.5.31",
