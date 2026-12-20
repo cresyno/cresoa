@@ -1,8 +1,5 @@
 'use client';
 
-export async function generateStaticParams() {
-  return [{ slug: "default", id: "default" }];
-}
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation';
 import { Icon } from '../../../components/Icon'
