@@ -26,6 +26,21 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           NEXT_PUBLIC_SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
           NEXT_PUBLIC_APP_URL: ${{ secrets.NEXT_PUBLIC_APP_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
+          PLATFORM_FEE_BPS: ${{ secrets.PLATFORM_FEE_BPS }}
+          PLATFORM_FEE_CAP_KOBO: ${{ secrets.PLATFORM_FEE_CAP_KOBO }}
+          HOLD_MODE_ENABLED: ${{ secrets.HOLD_MODE_ENABLED }}
+          # Placeholders for providers not yet configured — build passes, runtime needs real keys
+          PAYSTACK_SECRET_KEY: build-placeholder
+          NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY: build-placeholder
+          GEMINI_API_KEY: build-placeholder
+          GROQ_API_KEY: build-placeholder
+          KAPSO_API_KEY: build-placeholder
+          KAPSO_PHONE_NUMBER_ID: build-placeholder
+          KIT_API_KEY: build-placeholder
+          TOKEN_HARBOR_API_KEY: build-placeholder
 
       - name: Write Cloudflare secrets JSON
         run: |
