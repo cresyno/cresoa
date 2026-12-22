@@ -29,7 +29,7 @@ metadataBase: new URL('https://cresoa.com.ng'),
   openGraph: {
     title: 'Cresoa | Business OS for Nigerian SMEs',
     description: 'Manage customers, orders, inventory, workflows and your business from one place with Cresoa. Built for Fashion, Repairs, and Printing businesses.',
-    url: 'https://www.cresoa.com.ng',
+    url: 'https://cresoa.com.ng',
     siteName: 'Cresoa',
     type: 'website',
     locale: 'en_NG',
@@ -78,8 +78,8 @@ export default function RootLayout({ children }) {
               "@type": "Organization",
               "name": "Cresoa",
               "alternateName": "Cresoa Business OS",
-              "url": "https://www.cresoa.com.ng",
-              "logo": "https://www.cresoa.com.ng/favicon.png",
+              "url": "https://cresoa.com.ng",
+              "logo": "https://cresoa.com.ng/favicon.png",
               "description": "Business management software built for Nigerian SMEs. Fashion, Repairs, and Printing.",
               "founder": {
                 "@type": "Person",
@@ -108,7 +108,7 @@ export default function RootLayout({ children }) {
               "applicationCategory": "BusinessApplication",
               "description": "Cresoa is a business management platform built for Nigerian SMEs. Supports Fashion & Custom Wear, Repairs & Technical Services, and Printing & Signage.",
               "operatingSystem": "Web",
-              "url": "https://www.cresoa.com.ng",
+              "url": "https://cresoa.com.ng",
               "offers": {
                 "@type": "AggregateOffer",
                 "lowPrice": "0",
@@ -122,7 +122,7 @@ export default function RootLayout({ children }) {
               "publisher": {
                 "@type": "Organization",
                 "name": "Cresoa",
-                "url": "https://www.cresoa.com.ng"
+                "url": "https://cresoa.com.ng"
               }
             })
           }}

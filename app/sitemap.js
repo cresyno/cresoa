@@ -3,13 +3,16 @@ import { supabase } from '../lib/supabaseClient'
 export const revalidate = 3600 // Regenerate the sitemap every hour automatically
 
 export default async function sitemap() {
-  const baseUrl = 'https://www.cresoa.com.ng'
+  const baseUrl = 'https://cresoa.com.ng'
 
   // 1. Your Core Static Pages
   const staticPages = [
     '', // Home
-    '/login',
-    '/signup',
+'/faq',
+'/printing',
+'/terms',
+'/privacy',
+'/waitlist',
     '/pricing',
     '/learn',
     '/support',

@@ -112,7 +112,7 @@ export default function AdminSeoPage() {
         <div className="orders-list">
           {requests.map(req => {
             const bizName = req.businesses?.name || 'Unknown Business'
-            const url = req.slug ? `https://www.cresoa.com.ng/${req.slug}` : ''
+            const url = req.slug ? `https://cresoa.com.ng/${req.slug}` : ''
 
             return (
               <div key={req.id} className="cresoa-card" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '16px' }}>

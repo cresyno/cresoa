@@ -8,7 +8,7 @@ export const metadata = {
     title: 'Business Guides for Nigerian SMEs | Cresoa Blog',
     description: 'Practical guides on invoices, customer retention, marketing, and running a business in Nigeria.',
     type: 'website',
-    url: 'https://www.cresoa.com.ng/blog',
+    url: 'https://cresoa.com.ng/blog',
     siteName: 'Cresoa',
   },
   alternates: { canonical: '/blog' },
@@ -23,8 +23,8 @@ const collectionSchema = {
   '@type': 'CollectionPage',
   name: 'Cresoa Blog',
   description: 'Practical guides on invoices, customer retention, marketing, and running a business in Nigeria.',
-  url: 'https://www.cresoa.com.ng/blog',
-  isPartOf: { '@type': 'WebSite', name: 'Cresoa', url: 'https://www.cresoa.com.ng' },
+  url: 'https://cresoa.com.ng/blog',
+  isPartOf: { '@type': 'WebSite', name: 'Cresoa', url: 'https://cresoa.com.ng' },
 }
 
 const itemListSchema = {
@@ -33,7 +33,7 @@ const itemListSchema = {
   itemListElement: sortedPosts.map((post, i) => ({
     '@type': 'ListItem',
     position: i + 1,
-    url: `https://www.cresoa.com.ng/blog/${post.slug}`,
+    url: `https://cresoa.com.ng/blog/${post.slug}`,
     name: post.title,
   })),
 }
@@ -42,8 +42,8 @@ const breadcrumbSchema = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
   itemListElement: [
-    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.cresoa.com.ng' },
-    { '@type': 'ListItem', position: 2, name: 'Blog', item: 'https://www.cresoa.com.ng/blog' },
+    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://cresoa.com.ng' },
+    { '@type': 'ListItem', position: 2, name: 'Blog', item: 'https://cresoa.com.ng/blog' },
   ],
 }
 
