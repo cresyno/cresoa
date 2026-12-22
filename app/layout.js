@@ -5,7 +5,7 @@ import ClientLayout from './ClientLayout'
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata = {
-  metadataBase: new URL('https://www.cresoa.com.ng'),
+metadataBase: new URL('https://cresoa.com.ng'),
   title: {
     default: 'Business Management Software & Inventory Tool for Nigerian SMEs | Cresoa',
     template: '%s | Cresoa'
