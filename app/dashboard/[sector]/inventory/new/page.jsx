@@ -1,5 +1,13 @@
-'use client';
-import ItemForm from '../../../../../components/inventory/ItemForm';
+import NewItemClient from './NewItemClient';
+
+export function generateStaticParams() {
+  return [
+    { sector: 'fashion' },
+    { sector: 'repairs' },
+    { sector: 'printing' },
+  ];
+}
+
 export default function NewItemPage() {
-  return <ItemForm mode="create" />;
+  return <NewItemClient />;
 }
