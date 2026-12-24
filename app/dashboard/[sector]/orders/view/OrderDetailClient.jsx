@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, useRef } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { supabase } from '../../../../../lib/supabaseClient';
 import { 
   ArrowLeft, MoreVertical, Wallet, MessageCircle, ChevronRight, CheckCircle2, 
@@ -20,7 +20,8 @@ const STATUS_FLOW = [
 export default function OrderDetailsPage() {
   const router = useRouter();
   const params = useParams();
-  const orderId = params.id;
+  const searchParams = useSearchParams();
+  const orderId = searchParams.get('id');
   const sector = params.sector;
 
   const [loading, setLoading] = useState(true);

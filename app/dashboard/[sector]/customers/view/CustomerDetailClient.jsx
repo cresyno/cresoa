@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { supabase } from '../../../../../lib/supabaseClient';
 import { MeasurementForm } from '../../../../../components/MeasurementForm';
 import { 
@@ -13,8 +13,9 @@ import {
 export default function CustomerProfilePage() {
   const router = useRouter();
   const params = useParams();
+  const searchParams = useSearchParams();
   const sector = params.sector;
-  const customerId = params.id;
+  const customerId = searchParams.get('id');
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);

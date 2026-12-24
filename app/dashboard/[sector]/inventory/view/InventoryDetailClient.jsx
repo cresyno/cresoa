@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { supabase } from '../../../../../lib/supabaseClient';
 import {
   ArrowLeft, MoreVertical, Edit2, Trash2, Package, ArrowUp, ArrowDown,
@@ -20,8 +20,9 @@ const REASONS = [
 export default function ItemDetailsPage() {
   const router = useRouter();
   const params = useParams();
+  const searchParams = useSearchParams();
   const sector = params.sector;
-  const itemId = params.id;
+  const itemId = searchParams.get('id');
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
