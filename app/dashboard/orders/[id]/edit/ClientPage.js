@@ -196,7 +196,7 @@ export default function EditOrderPage() {
       if (!response.ok) throw new Error(result.error || 'Failed to update order')
 
       showToast('Order updated successfully')
-      router.push(`/dashboard/orders/${orderId}?business_id=${businessId}`)
+      router.push(`/dashboard/orders/view?id=${orderId}?business_id=${businessId}`)
 
     } catch (err) {
       setError(err.message || 'Failed to update order.')
@@ -222,7 +222,7 @@ export default function EditOrderPage() {
 
       <div className="edit-header">
         <div>
-          <button onClick={() => router.push(`/dashboard/orders/${orderId}?business_id=${businessId}`)} className="order-back-btn" style={{ margin: 0, marginBottom: '8px' }}>
+          <button onClick={() => router.push(`/dashboard/orders/view?id=${orderId}?business_id=${businessId}`)} className="order-back-btn" style={{ margin: 0, marginBottom: '8px' }}>
             <SvgIcons.ArrowLeft /> Back to Order
           </button>
           <h1 className="edit-title">Edit Order</h1>

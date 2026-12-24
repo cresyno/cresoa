@@ -509,7 +509,7 @@ export default function CustomerOrdersPage({ params }) {
       `}</style>
 
       {/* ===== BACK BUTTON ===== */}
-      <button className="back-link" onClick={() => router.push(`/dashboard/customers/${params.id}`)}>
+      <button className="back-link" onClick={() => router.push(`/dashboard/customers/view?id=${params.id}`)}>
         ← Back to customer
       </button>
 
@@ -606,7 +606,7 @@ export default function CustomerOrdersPage({ params }) {
                     {balance > 0 ? `₦${balance.toLocaleString()}` : '✓'}
                   </span>
                   <div className="order-actions">
-                    <a href={`/dashboard/orders/${o.id}`} className="btn btn-view">👁️ View</a>
+                    <a href={`/dashboard/orders/view?id=${o.id}`} className="btn btn-view">👁️ View</a>
                     {phone && (
                       <a href={`tel:${phone}`} className="btn btn-call">📞 Call</a>
                     )}
@@ -615,7 +615,7 @@ export default function CustomerOrdersPage({ params }) {
                         💰 Settle
                       </button>
                     )}
-                    <a href={`/dashboard/orders/${o.id}/edit`} className="btn btn-edit">✏️ Edit</a>
+                    <a href={`/dashboard/orders/view?id=${o.id}/edit`} className="btn btn-edit">✏️ Edit</a>
                   </div>
                 </div>
               </div>

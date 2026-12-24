@@ -255,7 +255,7 @@ export default function NewOrderPage() {
           await supabase.from('business_activity_logs').insert({ business_id: businessId, performed_by: user?.id, action: 'order_created', details: { title: formData.title } })
 
           showToast('Order created successfully')
-          router.push(`/dashboard/orders/${order.id}?business_id=${businessId}`)
+          router.push(`/dashboard/orders/view?id=${order.id}?business_id=${businessId}`)
           
         } catch (err) {
           showToast(err.message || 'Failed to create order.', 'error')

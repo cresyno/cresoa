@@ -202,7 +202,7 @@ export default function NewOrderWizard() {
         </p>
         
         <button 
-          onClick={() => router.push(`/dashboard/${sector}/orders/${createdOrderId}`)} 
+          onClick={() => router.push(`/dashboard/${sector}/orders/view?id=${createdOrderId}`)} 
           className="w-full bg-[#081B3D] text-white font-bold text-lg py-4 rounded-full shadow-lg active:scale-[0.98] transition-transform mb-4"
         >
           View Order Details

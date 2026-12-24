@@ -115,7 +115,7 @@ export default function PrintingCustomerDetailPage() {
         </div>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           <button onClick={() => router.push(`/dashboard/printing/jobs/new?customer_id=${customer.id}&business_id=${businessId}`)} className="cresoa-primary-button" style={{ background: 'var(--cresoa-accent)' }}><Svg name="plus" size={14} stroke="#fff" /> New Job</button>
-          <button onClick={() => router.push(`/dashboard/printing/customers/${customer.id}/edit?business_id=${businessId}`)} className="cresoa-primary-button" style={{ background: 'var(--cresoa-primary)' }}><Svg name="edit" size={14} stroke="#fff" /> Edit</button>
+          <button onClick={() => router.push(`/dashboard/printing/customers/view?id=${customer.id}/edit?business_id=${businessId}`)} className="cresoa-primary-button" style={{ background: 'var(--cresoa-primary)' }}><Svg name="edit" size={14} stroke="#fff" /> Edit</button>
         </div>
       </div>
 

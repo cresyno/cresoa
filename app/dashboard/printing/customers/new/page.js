@@ -67,7 +67,7 @@ export default function NewPrintingCustomerPage() {
 
       if (insertError) throw insertError
 
-      router.push(`/dashboard/printing/customers/${newCustomer.id}?business_id=${businessId}`)
+      router.push(`/dashboard/printing/customers/view?id=${newCustomer.id}?business_id=${businessId}`)
     } catch (err) {
       console.error('Error creating customer:', err)
       setError(err.message || 'Failed to create customer.')

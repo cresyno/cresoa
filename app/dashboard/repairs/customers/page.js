@@ -355,7 +355,7 @@ export default function RepairsCustomersPage() {
             return (
               <div key={customer.id} className="cresoa-card" style={{ padding: '0.6rem 1rem' }}>
                 <button
-                  onClick={() => router.push(`/dashboard/repairs/customers/${customer.id}?business_id=${businessId}`)}
+                  onClick={() => router.push(`/dashboard/repairs/customers/view?id=${customer.id}?business_id=${businessId}`)}
                   style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%', padding: 0, border: 0, background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
                 >
                   <span className="cresoa-avatar">{initials}</span>

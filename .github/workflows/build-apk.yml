@@ -50,7 +50,7 @@ jobs:
           rm -rf app/debug-business app/faq app/fashion app/forgot-password app/learn
           rm -rf app/payments-setup app/pricing app/printing app/repairs app/reset-password
           rm -rf "app/[slug]"
-
+find app/dashboard -mindepth 1 -maxdepth 1 -type d ! -name '\[sector\]' -exec rm -rf {} +
       - name: Build Next.js
         run: BUILD_TARGET=mobile npm run build
         env:

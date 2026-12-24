@@ -292,7 +292,7 @@ export default function OnlineOrderDetailPage() {
         ) : !hasMeasurements ? (
           <div style={{ textAlign: 'center', padding: '1rem', background: '#FFF7E6', borderRadius: '8px', border: '1px dashed #D97706' }}>
             <p style={{ margin: '0 0 10px 0', fontSize: '0.85rem', color: '#D97706', fontWeight: 600 }}>No measurements saved for {order.customer_name} yet.</p>
-            <button onClick={() => router.push(`/dashboard/customers/${matchedCustomer.id}?business_id=${businessId}`)} style={{ background: '#D97706', color: '#FFF', border: 'none', padding: '8px 16px', borderRadius: '6px', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer' }}>
+            <button onClick={() => router.push(`/dashboard/customers/view?id=${matchedCustomer.id}?business_id=${businessId}`)} style={{ background: '#D97706', color: '#FFF', border: 'none', padding: '8px 16px', borderRadius: '6px', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer' }}>
               + Add Measurements
             </button>
           </div>

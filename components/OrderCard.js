@@ -65,13 +65,13 @@ export default function OrderCard({ order }) {
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.4rem' }}>
         <a
-          href={`/dashboard/orders/${order.id}`}
+          href={`/dashboard/orders/view?id=${order.id}`}
           style={{ textAlign: 'center', padding: '0.5rem', borderRadius: '6px', border: '1px solid #1E3A5F', color: '#1E3A5F', fontSize: '0.8rem', fontWeight: '600', textDecoration: 'none' }}
         >
           View order
         </a>
         <a
-          href={`/dashboard/orders/${order.id}?edit=true`}
+          href={`/dashboard/orders/view?id=${order.id}?edit=true`}
           style={{ textAlign: 'center', padding: '0.5rem', borderRadius: '6px', background: '#1E3A5F', color: '#fff', fontSize: '0.8rem', fontWeight: '600', textDecoration: 'none' }}
         >
           Edit order

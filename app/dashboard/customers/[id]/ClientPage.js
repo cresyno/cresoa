@@ -408,7 +408,7 @@ export default function CustomerDetailPage({ params }) {
             {orders.map(order => {
               const balance = (order.price || 0) - (order.amount_paid || 0)
               return (
-                <div key={order.id} className="customer-order-item" onClick={() => router.push(`/dashboard/orders/${order.id}?business_id=${businessId}`)}>
+                <div key={order.id} className="customer-order-item" onClick={() => router.push(`/dashboard/orders/view?id=${order.id}?business_id=${businessId}`)}>
                   <div className="order-item-left">
                     <h4 className="order-item-title">{order.title || 'Untitled Order'}</h4>
                     <p className="order-item-date">{formatDate(order.created_at)}</p>

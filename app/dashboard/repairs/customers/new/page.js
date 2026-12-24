@@ -209,7 +209,7 @@ export default function RepairsNewCustomerPage() {
       })
 
       // ✅ Manual save successful → redirect immediately to customer detail
-      router.push(`/dashboard/repairs/customers/${customer.id}?business_id=${resolvedBusinessId}`)
+      router.push(`/dashboard/repairs/customers/view?id=${customer.id}?business_id=${resolvedBusinessId}`)
     } catch (err) {
       console.error('Create repair customer error:', err)
       setError(err.message || 'Something went wrong. Please try again.')

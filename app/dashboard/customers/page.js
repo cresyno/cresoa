@@ -290,7 +290,7 @@ export default function ClientsPage() {
             const lastOrderText = customer.lastOrder ? `Last order ${timeAgo(customer.lastOrder.created_at)}` : null
 
             return (
-              <div key={customer.id} onClick={() => router.push(`/dashboard/customers/${customer.id}?business_id=${businessId}`)} style={{ display: 'flex', flexDirection: 'column', padding: '16px', background: '#FFFFFF', borderRadius: '16px', border: '1px solid #EAEAEA', boxShadow: '0 2px 8px rgba(0,0,0,0.02)', cursor: 'pointer' }}>
+              <div key={customer.id} onClick={() => router.push(`/dashboard/customers/view?id=${customer.id}?business_id=${businessId}`)} style={{ display: 'flex', flexDirection: 'column', padding: '16px', background: '#FFFFFF', borderRadius: '16px', border: '1px solid #EAEAEA', boxShadow: '0 2px 8px rgba(0,0,0,0.02)', cursor: 'pointer' }}>
                 
                 {/* LINE 1: Name & Avatar */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
@@ -339,7 +339,7 @@ export default function ClientsPage() {
                         </button>
                       </>
                     ) : (
-                      <button onClick={() => router.push(`/dashboard/customers/${customer.id}?business_id=${businessId}`)} style={{ background: '#FFF7E6', color: '#D97706', border: '1px dashed #D97706', padding: '8px 14px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer' }}>
+                      <button onClick={() => router.push(`/dashboard/customers/view?id=${customer.id}?business_id=${businessId}`)} style={{ background: '#FFF7E6', color: '#D97706', border: '1px dashed #D97706', padding: '8px 14px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer' }}>
                         + Add Phone Number
                       </button>
                     )}

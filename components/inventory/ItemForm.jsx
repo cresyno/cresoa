@@ -187,7 +187,7 @@ export default function ItemForm({ mode = 'create', itemId = null }) {
         const result = await res.json();
         if (!res.ok) throw new Error(result.error || 'Failed to create item');
         showToast('Item created');
-        router.replace(`/dashboard/${sector}/inventory/${result.item.id}`);
+        router.replace(`/dashboard/${sector}/inventory/view?id=${result.item.id}`);
       } else {
         const res = await fetch(`/api/inventory/${itemId}`, {
           method: 'PATCH',
@@ -197,7 +197,7 @@ export default function ItemForm({ mode = 'create', itemId = null }) {
         const result = await res.json();
         if (!res.ok) throw new Error(result.error || 'Failed to update item');
         showToast('Item updated');
-        router.replace(`/dashboard/${sector}/inventory/${itemId}`);
+        router.replace(`/dashboard/${sector}/inventory/view?id=${itemId}`);
       }
     } catch (err) {
       showAlert('Error', err.message || 'Something went wrong');
@@ -374,7 +374,7 @@ export default function ItemForm({ mode = 'create', itemId = null }) {
             </div>
             <button
               type="button"
-              onClick={() => router.push(`/dashboard/${sector}/inventory/${itemId}`)}
+              onClick={() => router.push(`/dashboard/${sector}/inventory/view?id=${itemId}`)}
               className="px-4 py-4 rounded-2xl bg-blue-50 text-blue-700 font-bold text-[12px] active:scale-95 transition-transform"
             >
               Adjust

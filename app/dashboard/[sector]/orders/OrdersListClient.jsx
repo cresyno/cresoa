@@ -224,7 +224,7 @@ export default function OrdersPage() {
             return (
               <div 
                 key={order.id}
-                onClick={() => router.push(`/dashboard/${sector}/orders/${order.id}`)}
+                onClick={() => router.push(`/dashboard/${sector}/orders/view?id=${order.id}`)}
                 className="bg-white rounded-[24px] p-4 shadow-[0_4px_20px_rgba(0,0,0,0.03)] border border-gray-100 active:scale-[0.98] transition-transform cursor-pointer"
               >
                 <div className="flex justify-between items-start mb-2">

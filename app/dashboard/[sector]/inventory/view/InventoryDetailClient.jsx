@@ -206,7 +206,7 @@ export default function ItemDetailsPage() {
           {showMenu && (
             <div className="absolute right-0 top-12 w-44 bg-white rounded-2xl shadow-xl border border-gray-100 z-50 p-2">
               <button
-                onClick={() => { setShowMenu(false); router.push(`/dashboard/${sector}/inventory/${itemId}/edit`); }}
+                onClick={() => { setShowMenu(false); router.push(`/dashboard/${sector}/inventory/edit?id=${itemId}`); }}
                 className="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-bold text-[#081B3D] hover:bg-gray-50 rounded-xl"
               >
                 <Edit2 className="w-4 h-4" /> Edit

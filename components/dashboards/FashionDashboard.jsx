@@ -298,7 +298,7 @@ export default function FashionDashboard() {
           </div>
 
           {data?.latestOrder ? (
-            <div onClick={() => router.push(`/dashboard/${sector}/orders/${data.latestOrder.id}`)} className="bg-[#F8FAFC] hover:bg-gray-100 transition-colors cursor-pointer rounded-[16px] p-4 flex items-center gap-4 border border-gray-100">
+            <div onClick={() => router.push(`/dashboard/${sector}/orders/view?id=${data.latestOrder.id}`)} className="bg-[#F8FAFC] hover:bg-gray-100 transition-colors cursor-pointer rounded-[16px] p-4 flex items-center gap-4 border border-gray-100">
               <div className="w-14 h-14 bg-blue-100 rounded-xl flex items-center justify-center flex-shrink-0">
                 <ShoppingBag className="w-7 h-7 text-blue-600" strokeWidth={1.5} />
               </div>

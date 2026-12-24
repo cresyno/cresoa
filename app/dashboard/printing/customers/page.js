@@ -167,7 +167,7 @@ export default function PrintingCustomersPage() {
             return (
               <div
                 key={customer.id}
-                onClick={() => router.push(`/dashboard/printing/customers/${customer.id}?business_id=${businessId}`)}
+                onClick={() => router.push(`/dashboard/printing/customers/view?id=${customer.id}?business_id=${businessId}`)}
                 className="cresoa-card"
                 style={{ padding: '0.8rem 1rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.75rem' }}
               >

@@ -261,7 +261,7 @@ export default function OrderDetailPage() {
         try {
           const { data, error } = await supabase.from('orders').insert({ business_id: currentBusinessId, customer_id: order.customer_id, title: `${order.title} (Copy)`, price: order.price, amount_paid: 0, due_date: order.due_date, current_status: 'Order placed' }).select().single()
           if (error) throw error
-          router.push(`/dashboard/orders/${data.id}?business_id=${currentBusinessId}`)
+          router.push(`/dashboard/orders/view?id=${data.id}?business_id=${currentBusinessId}`)
           showToast('Order duplicated successfully')
         } catch (err) { 
           showToast('Could not duplicate order.', 'error') 

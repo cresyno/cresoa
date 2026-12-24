@@ -303,7 +303,7 @@ async function executePending(ctx, pending) {
     let customerId = p.customer_id;
     if (!customerId) { customerId = await insertCustomer(ctx, { name: p.new_customer.name, phone: p.new_customer.phone, email: null }); }
     const { data: order, error } = await supabaseAdmin.from('orders').insert({ business_id: ctx.businessId, customer_id: customerId, title: p.title, price: p.price, amount_paid: p.amount_paid, current_status: await getFirstStage(ctx), due_date: p.delivery_date, category: p.category, quantity: p.quantity, fabric: p.fabric, notes: p.notes, measurements: {} }).select('id').single();
-    if (error) throw error; return `Done. Order **${p.title}** created.\n\n[Open order](/dashboard/orders/${order.id}?business_id=${ctx.businessId})`;
+    if (error) throw error; return `Done. Order **${p.title}** created.\n\n[Open order](/dashboard/orders/view?id=${order.id}?business_id=${ctx.businessId})`;
   }
   return 'Action failed.';
 }

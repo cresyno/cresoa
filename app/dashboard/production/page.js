@@ -226,7 +226,7 @@ export default function ProductionPage() {
               <div 
                 key={order.id} 
                 className="production-card" 
-                onClick={() => router.push(`/dashboard/orders/${order.id}?business_id=${businessId}`)}
+                onClick={() => router.push(`/dashboard/orders/view?id=${order.id}?business_id=${businessId}`)}
               >
                 {/* Top Row: Name & Status */}
                 <div className="production-card-top">

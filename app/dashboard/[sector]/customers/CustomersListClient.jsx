@@ -206,7 +206,7 @@ export default function CustomersPage() {
           filteredCustomers.map((customer) => (
             <div 
               key={customer.id} 
-              onClick={() => router.push(`/dashboard/${sector}/customers/${customer.id}`)}
+              onClick={() => router.push(`/dashboard/${sector}/customers/view?id=${customer.id}`)}
               className="bg-white rounded-[24px] p-4 shadow-sm border border-gray-100 active:scale-[0.98] transition-transform cursor-pointer"
             >
               <div className="flex items-center gap-4 mb-3">

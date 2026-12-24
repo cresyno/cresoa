@@ -283,7 +283,7 @@ export default function InventoryPage() {
             return (
               <button
                 key={item.id}
-                onClick={() => router.push(`/dashboard/${sector}/inventory/${item.id}`)}
+                onClick={() => router.push(`/dashboard/${sector}/inventory/view?id=${item.id}`)}
                 className="bg-white rounded-[20px] p-3 shadow-[0_4px_20px_rgba(0,0,0,0.03)] border border-gray-100 active:scale-[0.98] transition-transform text-left flex items-center gap-3 w-full"
               >
                 <div className="w-14 h-14 rounded-2xl bg-gray-100 flex items-center justify-center flex-shrink-0 overflow-hidden">

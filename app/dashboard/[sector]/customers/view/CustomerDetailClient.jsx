@@ -320,7 +320,7 @@ export default function CustomerProfilePage() {
               return (
                 <div 
                   key={order.id}
-                  onClick={() => router.push(`/dashboard/${sector}/orders/${order.id}`)}
+                  onClick={() => router.push(`/dashboard/${sector}/orders/view?id=${order.id}`)}
                   className="bg-white rounded-[20px] p-4 shadow-sm border border-gray-100 active:scale-[0.98] transition-transform cursor-pointer flex flex-col gap-3"
                 >
                   <div className="flex justify-between items-start">

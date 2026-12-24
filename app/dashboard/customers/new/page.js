@@ -145,7 +145,7 @@ export default function NewCustomerPage() {
           })
 
           showToast('Customer created successfully')
-          router.push(`/dashboard/customers/${customerId}?business_id=${businessId}`)
+          router.push(`/dashboard/customers/view?id=${customerId}?business_id=${businessId}`)
 
         } catch (err) {
           showToast(err.message || 'Failed to create customer.', 'error')

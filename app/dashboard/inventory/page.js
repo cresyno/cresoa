@@ -413,7 +413,7 @@ return (
                   <div 
                     key={item.id} 
                     className="inv-card"
-                    onClick={() => { if (!isEditing) router.push(`/dashboard/inventory/${item.id}/edit?business_id=${businessId}`) }}
+                    onClick={() => { if (!isEditing) router.push(`/dashboard/inventory/edit?id=${item.id}?business_id=${businessId}`) }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flex: 1, width: '100%' }}>
                       <div style={{ width: '56px', height: '56px', borderRadius: '12px', background: '#F8F9FA', border: '1px solid #EAEAEA', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>

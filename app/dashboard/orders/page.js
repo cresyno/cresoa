@@ -439,7 +439,7 @@ export default function OrdersPage() {
                       </>
                     ) : (
                       !isWebsiteOrder && (
-                        <a href={`/dashboard/customers/${o.customer_id}?business_id=${currentBusinessId}`} style={{ background: '#F4F6F8', color: '#999', border: '1px dashed #CCC', padding: '8px 14px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, textDecoration: 'none' }}>
+                        <a href={`/dashboard/customers/view?id=${o.customer_id}?business_id=${currentBusinessId}`} style={{ background: '#F4F6F8', color: '#999', border: '1px dashed #CCC', padding: '8px 14px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, textDecoration: 'none' }}>
                           + Add Phone
                         </a>
                       )
@@ -450,7 +450,7 @@ export default function OrdersPage() {
                     <a href={
                       isWebsiteOrder 
                         ? `/dashboard/orders/web/${o.id}?business_id=${currentBusinessId || ''}` 
-                        : `/dashboard/orders/${o.id}?business_id=${currentBusinessId || ''}`
+                        : `/dashboard/orders/view?id=${o.id}?business_id=${currentBusinessId || ''}`
                     } style={{ background: '#0F2B4A', color: '#FFF', border: 'none', padding: '8px 16px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 700, textDecoration: 'none' }}>
                       Open
                     </a>
@@ -470,7 +470,7 @@ export default function OrdersPage() {
 
                           {/* Only allow editing manual orders. Website orders are edited via the store. */}
                           {!isWebsiteOrder && (
-                            <a href={`/dashboard/orders/${o.id}/edit?business_id=${currentBusinessId || ''}`} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', textAlign: 'left', padding: '12px 16px', background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.9rem', color: '#333', textDecoration: 'none' }}>
+                            <a href={`/dashboard/orders/view?id=${o.id}/edit?business_id=${currentBusinessId || ''}`} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', textAlign: 'left', padding: '12px 16px', background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.9rem', color: '#333', textDecoration: 'none' }}>
                               <SvgIcons.Edit /> Edit Order
                             </a>
                           )}

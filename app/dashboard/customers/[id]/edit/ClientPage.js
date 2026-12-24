@@ -170,7 +170,7 @@ export default function EditCustomerPage() {
 
       setSuccess(true)
       setTimeout(() => {
-        navigateWithBusiness(`/dashboard/customers/${customerId}`)
+        navigateWithBusiness(`/dashboard/customers/view?id=${customerId}`)
       }, 1200)
 
     } catch (err) {
@@ -251,7 +251,7 @@ export default function EditCustomerPage() {
 
       {/* Back button */}
       <button
-        onClick={() => navigateWithBusiness(`/dashboard/customers/${customerId}`)}
+        onClick={() => navigateWithBusiness(`/dashboard/customers/view?id=${customerId}`)}
         style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--cresoa-text-muted)', fontSize: '0.85rem', marginBottom: '0.5rem' }}
       >
         <Icon name="arrow-left" size={16} stroke="currentColor" /> Back to Customer
@@ -417,7 +417,7 @@ export default function EditCustomerPage() {
           </button>
           <button
             type="button"
-            onClick={() => navigateWithBusiness(`/dashboard/customers/${customerId}`)}
+            onClick={() => navigateWithBusiness(`/dashboard/customers/view?id=${customerId}`)}
             style={{ padding: '0.6rem 1.5rem', borderRadius: '8px', border: '1px solid var(--cresoa-border)', background: 'transparent', cursor: 'pointer', color: 'var(--cresoa-text)', fontSize: '0.9rem', fontWeight: 500 }}
           >
             Cancel
