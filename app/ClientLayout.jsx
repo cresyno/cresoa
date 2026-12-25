@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import TessaFloatingWidget from '@/components/support/TessaFloatingWidget';
+import MobileApiRewrite from '@/components/MobileApiRewrite';
 
 export default function ClientLayout({ children }) {
   const pathname = usePathname();
@@ -22,6 +23,9 @@ export default function ClientLayout({ children }) {
 
   return (
     <>
+      {/* Fetch rewrite — MUST be above {children} so its effect fires first */}
+      <MobileApiRewrite />
+
       {children}
 
       {/* Tessa AI Widget */}
@@ -31,7 +35,6 @@ export default function ClientLayout({ children }) {
         </Suspense>
       )}
 
-      {/* Global styles - removed hardcoded dark background so our new UI shines */}
       <style>{`
         :root {
           --color-bg: #F7F5F0;
@@ -45,9 +48,6 @@ export default function ClientLayout({ children }) {
           --color-danger: #D9534F;
           --shadow: 0 4px 16px rgba(15,43,74,0.06);
         }
-        
-        /* We only apply dark mode to specific elements if needed, 
-           but we removed the forced body background so Tailwind works */
         [data-theme="dark"] {
           --color-bg: #12121A;
           --color-card: #1E1E2A;
@@ -60,8 +60,6 @@ export default function ClientLayout({ children }) {
           --color-danger: #D9534F;
           --shadow: 0 4px 16px rgba(0,0,0,0.3);
         }
-
-        /* Crucial fix: Removed background override on body */
         body {
           margin: 0;
           font-family: 'Inter', -apple-system, sans-serif;

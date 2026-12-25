@@ -41,7 +41,20 @@ export function middleware(request) {
   const host = (request.headers.get('host') || '').toLowerCase();
   const { pathname } = request.nextUrl;
 
-  // Skip API routes and static assets
+  // CORS preflight for API routes (Capacitor WebView origin is https://localhost)
+  if (request.method === 'OPTIONS' && pathname.startsWith('/api/')) {
+    return new NextResponse(null, {
+      status: 204,
+      headers: {
+        'Access-Control-Allow-Origin': 'https://localhost',
+        'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
+        'Access-Control-Allow-Headers': 'Authorization,Content-Type',
+        'Access-Control-Max-Age': '86400',
+      },
+    });
+  }
+
+  // Skip API routes (non-OPTIONS) and static assets
   if (
     pathname.startsWith('/api/') ||
     pathname.startsWith('/_next/') ||
@@ -83,5 +96,5 @@ export function middleware(request) {
 }
 
 export const config = {
-  matcher: ['/((?!api|_next/static|_next/image|favicon\\.ico|images).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon\\.ico|images).*)'],
 };
