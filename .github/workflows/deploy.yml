@@ -35,7 +35,6 @@ jobs:
           HOLD_MODE_ENABLED: ${{ secrets.HOLD_MODE_ENABLED }}
           # Placeholders for providers not yet configured — build passes, runtime needs real keys
           PAYSTACK_SECRET_KEY: build-placeholder
-          NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY: build-placeholder
           GEMINI_API_KEY: build-placeholder
           GROQ_API_KEY: build-placeholder
           KAPSO_API_KEY: build-placeholder
