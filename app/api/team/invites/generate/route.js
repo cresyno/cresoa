@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { supabase } from '../../../../../lib/supabaseClient';
 import { supabaseAdmin } from '../../../../../lib/supabaseAdmin';
 import { sendStaffInviteEmail } from '../../../../../lib/email';
+import { getPlanLimits, getPlan } from '../../../../../lib/planLimits';
 
 export async function POST(req) {
   try {
@@ -23,10 +24,10 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Role must be either "Staff" or "Manager"' }, { status: 400 });
     }
 
-    // ─── Verify user has permission (Owner or Manager) ───
+    // ─── Verify permission (Owner or Manager) + fetch plan ───
     const { data: business, error: businessError } = await supabaseAdmin
       .from('businesses')
-      .select('owner_id, name')
+      .select('owner_id, name, plan')
       .eq('id', business_id)
       .single();
 
@@ -55,7 +56,51 @@ export async function POST(req) {
       return NextResponse.json({ error: 'You do not have permission to invite staff' }, { status: 403 });
     }
 
-    // ─── Check if email is already a member of this business ───
+    // ─── Plan limit check — staff accounts ───
+    const planId = business?.plan || 'free';
+    const limit = getPlanLimits(planId).staff_accounts;
+
+    if (limit === 0) {
+      return NextResponse.json({
+        error: `Staff accounts aren't available on the ${getPlan(planId).name} plan. Upgrade to Starter or Pro.`,
+        code: 'LIMIT_REACHED',
+        resource: 'staff_accounts',
+        limit: 0,
+        current: 0,
+        plan: planId,
+      }, { status: 403 });
+    }
+
+    if (isFinite(limit)) {
+      // Count non-owner members + non-expired pending invites
+      const { count: memberCount } = await supabaseAdmin
+        .from('business_memberships')
+        .select('*', { count: 'exact', head: true })
+        .eq('business_id', business_id)
+        .neq('user_id', business.owner_id);
+
+      const { count: pendingInviteCount } = await supabaseAdmin
+        .from('business_invites')
+        .select('*', { count: 'exact', head: true })
+        .eq('business_id', business_id)
+        .eq('status', 'pending')
+        .gt('expires_at', new Date().toISOString());
+
+      const totalOccupied = (memberCount || 0) + (pendingInviteCount || 0);
+
+      if (totalOccupied >= limit) {
+        return NextResponse.json({
+          error: `You've reached the ${limit}-staff limit on the ${getPlan(planId).name} plan. Upgrade to add more.`,
+          code: 'LIMIT_REACHED',
+          resource: 'staff_accounts',
+          limit,
+          current: totalOccupied,
+          plan: planId,
+        }, { status: 403 });
+      }
+    }
+
+    // ─── Check if email is already a member ───
     const { data: existingUser } = await supabaseAdmin
       .from('auth.users')
       .select('id')
@@ -74,7 +119,7 @@ export async function POST(req) {
       }
     }
 
-    // ─── Check if ANY invite exists (regardless of status) for this business+email ───
+    // ─── Check existing invite ───
     const { data: existingInvite, error: inviteError } = await supabaseAdmin
       .from('business_invites')
       .select('*')
@@ -82,7 +127,7 @@ export async function POST(req) {
       .eq('email', email)
       .maybeSingle();
 
-    // Generate a new code
+    // Generate new code
     const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     let code = '';
     for (let i = 0; i < 6; i++) {
@@ -93,16 +138,14 @@ export async function POST(req) {
     expires_at.setDate(expires_at.getDate() + 3);
 
     let invite;
-
     if (existingInvite) {
-      // ─── UPDATE existing invite (even if expired or accepted) ───
       const { data: updated, error: updateError } = await supabaseAdmin
         .from('business_invites')
         .update({
           invite_code: code,
           expires_at: expires_at.toISOString(),
           role: role,
-          status: 'pending', // Reset status to pending
+          status: 'pending',
           updated_at: new Date().toISOString()
         })
         .eq('id', existingInvite.id)
@@ -112,7 +155,6 @@ export async function POST(req) {
       if (updateError) throw updateError;
       invite = updated;
     } else {
-      // ─── INSERT new invite ───
       const { data: inserted, error: insertError } = await supabaseAdmin
         .from('business_invites')
         .insert({
@@ -139,20 +181,20 @@ export async function POST(req) {
       details: { email, role, invite_code: code }
     });
 
-    // ─── Send email (optional) ───
-if (send_email !== false) {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://cresoa.com.ng';
-  const acceptLink = `${baseUrl}/accept-invite?code=${code}`;
-  
-  try {
-    await sendStaffInviteEmail(email, code, businessName, acceptLink);  // ✅ CORRECT
-  } catch (emailError) {
-    console.error('Email sending failed:', emailError);
-  }
-}
+    // ─── Send email ───
+    if (send_email !== false) {
+      const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://cresoa.com.ng';
+      const acceptLink = `${baseUrl}/accept-invite?code=${code}`;
+      try {
+        await sendStaffInviteEmail(email, code, businessName, acceptLink);
+      } catch (emailError) {
+        console.error('Email sending failed:', emailError);
+      }
+    }
+
     return NextResponse.json({ success: true, invite }, { status: 200 });
   } catch (error) {
     console.error('Generate invite error:', error);
     return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
   }
-        }
+}

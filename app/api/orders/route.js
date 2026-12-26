@@ -90,6 +90,8 @@ export async function GET(req) {
 // ─── POST (Manual creation) ───
 export async function POST(req) {
   try {
+    const { getPlanLimits, getPlan } = await import('../../../lib/planLimits');
+
     const authHeader = req.headers.get('authorization');
     if (!authHeader) return NextResponse.json({ error: 'Missing authorization header' }, { status: 401 });
     const token = authHeader.replace('Bearer ', '');
@@ -102,8 +104,27 @@ export async function POST(req) {
     if (!business_id || !title || price === undefined) return NextResponse.json({ error: 'Business ID, title, and price are required' }, { status: 400 });
 
     const { data: membership } = await supabaseAdmin.from('business_memberships').select('id').eq('business_id', business_id).eq('user_id', user.id).maybeSingle();
-    const { data: business } = await supabaseAdmin.from('businesses').select('owner_id').eq('id', business_id).single();
+    const { data: business } = await supabaseAdmin.from('businesses').select('owner_id, plan').eq('id', business_id).single();
     if (!membership && business?.owner_id !== user.id) return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+
+    // ─── Plan limit check ───
+    const planId = business?.plan || 'free';
+    const limit = getPlanLimits(planId).orders;
+    if (isFinite(limit)) {
+      const { count } = await supabaseAdmin
+        .from('orders').select('*', { count: 'exact', head: true })
+        .eq('business_id', business_id);
+      if ((count || 0) >= limit) {
+        return NextResponse.json({
+          error: `You've reached the ${limit}-order limit on the ${getPlan(planId).name} plan. Upgrade to add more.`,
+          code: 'LIMIT_REACHED',
+          resource: 'orders',
+          limit,
+          current: count || 0,
+          plan: planId,
+        }, { status: 403 });
+      }
+    }
 
     let finalCustomerId = customer_id || null;
     if (!customer_id && customer_name) {

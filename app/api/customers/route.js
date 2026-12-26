@@ -92,8 +92,11 @@ export async function GET(req) {
 // ─── POST: Create a new customer ───
 export async function POST(req) {
   try {
+    const { getPlanLimits, getPlan } = await import('../../../lib/planLimits');
+
     const authHeader = req.headers.get('authorization');
     if (!authHeader) return NextResponse.json({ error: 'Missing authorization header' }, { status: 401 });
+
     const token = authHeader.replace('Bearer ', '');
     const { data: { user }, error: authError } = await supabase.auth.getUser(token);
     if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -105,10 +108,29 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Business ID, name, and phone are required' }, { status: 400 });
     }
 
-    // Verify access
+    // Verify access + fetch plan
     const { data: membership } = await supabaseAdmin.from('business_memberships').select('id').eq('business_id', business_id).eq('user_id', user.id).maybeSingle();
-    const { data: business } = await supabaseAdmin.from('businesses').select('owner_id').eq('id', business_id).single();
+    const { data: business } = await supabaseAdmin.from('businesses').select('owner_id, plan').eq('id', business_id).single();
     if (!membership && business?.owner_id !== user.id) return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+
+    // ─── Plan limit check ───
+    const planId = business?.plan || 'free';
+    const limit = getPlanLimits(planId).customers;
+    if (isFinite(limit)) {
+      const { count } = await supabaseAdmin
+        .from('customers').select('*', { count: 'exact', head: true })
+        .eq('business_id', business_id);
+      if ((count || 0) >= limit) {
+        return NextResponse.json({
+          error: `You've reached the ${limit}-customer limit on the ${getPlan(planId).name} plan. Upgrade to add more.`,
+          code: 'LIMIT_REACHED',
+          resource: 'customers',
+          limit,
+          current: count || 0,
+          plan: planId,
+        }, { status: 403 });
+      }
+    }
 
     // Split name for backwards compatibility with your DB
     const names = name.trim().split(/\s+/);
@@ -122,16 +144,15 @@ export async function POST(req) {
         name: name.trim(),
         first_name: firstName,
         last_name: lastName,
-        phone: phone.replace(/\D/g, '').slice(0, 11), // Safe phone
+        phone: phone.replace(/\D/g, '').slice(0, 11),
         email: email || null,
-        measurements: {} // Initialize empty
+        measurements: {}
       })
       .select()
       .single();
 
     if (insertError) throw new Error(insertError.message);
 
-    // Log activity
     await supabaseAdmin.from('business_activity_logs').insert({
       business_id,
       performed_by: user.id,
