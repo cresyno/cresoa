@@ -93,6 +93,7 @@ export async function GET(req) {
 export async function POST(req) {
   try {
     const { getPlanLimits, getPlan } = await import('../../../lib/planLimits');
+    const { enforceBetaExpiry } = await import('../../../lib/enforceBetaExpiry');
 
     const authHeader = req.headers.get('authorization');
     if (!authHeader) return NextResponse.json({ error: 'Missing authorization header' }, { status: 401 });
@@ -108,12 +109,12 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Business ID, name, and phone are required' }, { status: 400 });
     }
 
-    // Verify access + fetch plan
     const { data: membership } = await supabaseAdmin.from('business_memberships').select('id').eq('business_id', business_id).eq('user_id', user.id).maybeSingle();
-    const { data: business } = await supabaseAdmin.from('businesses').select('owner_id, plan').eq('id', business_id).single();
+    let { data: business } = await supabaseAdmin.from('businesses').select('id, owner_id, plan, beta_expires_at').eq('id', business_id).single();
     if (!membership && business?.owner_id !== user.id) return NextResponse.json({ error: 'Access denied' }, { status: 403 });
 
-    // ─── Plan limit check ───
+    business = await enforceBetaExpiry(supabaseAdmin, business);
+
     const planId = business?.plan || 'free';
     const limit = getPlanLimits(planId).customers;
     if (isFinite(limit)) {
@@ -132,7 +133,6 @@ export async function POST(req) {
       }
     }
 
-    // Split name for backwards compatibility with your DB
     const names = name.trim().split(/\s+/);
     const firstName = names.shift() || '';
     const lastName = names.join(' ') || firstName;

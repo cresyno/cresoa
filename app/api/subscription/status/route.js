@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { supabase } from '../../../../lib/supabaseClient'
 import { supabaseAdmin } from '../../../../lib/supabaseAdmin'
 import { getPlan, getPlanStatusMessage } from '../../../../lib/planLimits'
+import { enforceBetaExpiry } from '../../../../lib/enforceBetaExpiry'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,11 +28,14 @@ export async function GET(req) {
     if (!businessId) return NextResponse.json({ error: 'business_id is required' }, { status: 400 })
     if (!(await verifyAccess(user, businessId))) return NextResponse.json({ error: 'Access denied' }, { status: 403 })
 
-    const { data: business } = await supabaseAdmin
+    let { data: business } = await supabaseAdmin
       .from('businesses')
-      .select('plan, plan_status, subscription_expires_at, trial_ends_at, trial_starts_at, beta_expires_at, last_payment_date')
+      .select('id, plan, plan_status, subscription_expires_at, trial_ends_at, trial_starts_at, beta_expires_at, last_payment_date')
       .eq('id', businessId)
       .single()
+
+    // Enforce beta expiry lazily on read
+    business = await enforceBetaExpiry(supabaseAdmin, business)
 
     const { data: history } = await supabaseAdmin
       .from('subscription_history')

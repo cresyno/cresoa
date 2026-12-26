@@ -3,6 +3,7 @@ import { supabase } from '../../../../../lib/supabaseClient';
 import { supabaseAdmin } from '../../../../../lib/supabaseAdmin';
 import { sendStaffInviteEmail } from '../../../../../lib/email';
 import { getPlanLimits, getPlan } from '../../../../../lib/planLimits';
+import { enforceBetaExpiry } from '../../../../../lib/enforceBetaExpiry';
 
 export async function POST(req) {
   try {
@@ -24,10 +25,9 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Role must be either "Staff" or "Manager"' }, { status: 400 });
     }
 
-    // ─── Verify permission (Owner or Manager) + fetch plan ───
     const { data: business, error: businessError } = await supabaseAdmin
       .from('businesses')
-      .select('owner_id, name, plan')
+      .select('id, owner_id, name, plan, beta_expires_at')
       .eq('id', business_id)
       .single();
 
@@ -56,8 +56,9 @@ export async function POST(req) {
       return NextResponse.json({ error: 'You do not have permission to invite staff' }, { status: 403 });
     }
 
-    // ─── Plan limit check — staff accounts ───
-    const planId = business?.plan || 'free';
+    const enforced = await enforceBetaExpiry(supabaseAdmin, business);
+
+    const planId = enforced?.plan || 'free';
     const limit = getPlanLimits(planId).staff_accounts;
 
     if (limit === 0) {
@@ -72,7 +73,6 @@ export async function POST(req) {
     }
 
     if (isFinite(limit)) {
-      // Count non-owner members + non-expired pending invites
       const { count: memberCount } = await supabaseAdmin
         .from('business_memberships')
         .select('*', { count: 'exact', head: true })
@@ -100,7 +100,6 @@ export async function POST(req) {
       }
     }
 
-    // ─── Check if email is already a member ───
     const { data: existingUser } = await supabaseAdmin
       .from('auth.users')
       .select('id')
@@ -119,15 +118,13 @@ export async function POST(req) {
       }
     }
 
-    // ─── Check existing invite ───
-    const { data: existingInvite, error: inviteError } = await supabaseAdmin
+    const { data: existingInvite } = await supabaseAdmin
       .from('business_invites')
       .select('*')
       .eq('business_id', business_id)
       .eq('email', email)
       .maybeSingle();
 
-    // Generate new code
     const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     let code = '';
     for (let i = 0; i < 6; i++) {
@@ -173,7 +170,6 @@ export async function POST(req) {
       invite = inserted;
     }
 
-    // ─── Log activity ───
     await supabaseAdmin.from('business_activity_logs').insert({
       business_id,
       performed_by: user.id,
@@ -181,7 +177,6 @@ export async function POST(req) {
       details: { email, role, invite_code: code }
     });
 
-    // ─── Send email ───
     if (send_email !== false) {
       const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://cresoa.com.ng';
       const acceptLink = `${baseUrl}/accept-invite?code=${code}`;
