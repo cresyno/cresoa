@@ -11,6 +11,7 @@
   "dependencies": {
     "@capacitor/android": "^8.6.2",
     "@capacitor/core": "^8.6.2",
+    "@img/sharp-wasm32": "^0.35.6",
     "@noble/hashes": "^2.5.1",
     "@supabase/auth-helpers-nextjs": "^0.10.0",
     "@supabase/ssr": "^0.5.1",
@@ -23,6 +24,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^8.6.2",
     "@opennextjs/cloudflare": "^1.21.2",
     "autoprefixer": "^10.7.0",

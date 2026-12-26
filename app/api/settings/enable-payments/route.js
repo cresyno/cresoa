@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { supabase } from '../../../../lib/supabaseClient'
 import { supabaseAdmin } from '../../../../lib/supabaseAdmin'
-import { getUsablePayout } from '../../../../lib/payments'
+import { getUsablePayout, paystack } from '../../../../lib/payments'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,7 +30,7 @@ export async function POST(req) {
     const user = auth.user
 
     const body = await req.json()
-    const { business_id, bank_code, account_number, bank_name, account_name, payment_terms } = body
+    const { business_id, bank_code, account_number, bank_name, payment_terms } = body
 
     if (!business_id) return NextResponse.json({ error: 'business_id is required' }, { status: 400 })
     if (!(await verifyAccess(user, business_id))) return NextResponse.json({ error: 'Access denied' }, { status: 403 })
@@ -40,13 +40,22 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Valid 10-digit account number is required' }, { status: 400 })
     }
     if (!bank_name) return NextResponse.json({ error: 'bank_name is required' }, { status: 400 })
-    if (!account_name) return NextResponse.json({ error: 'account_name is required' }, { status: 400 })
 
-    // 1. Save bank details to businesses for reference
+    // ─── Server-side re-resolve — authoritative name from Paystack ───
+    // Protects against tampered requests + stale client data
+    const r = await paystack(`/bank/resolve?account_number=${encodeURIComponent(account_number)}&bank_code=${encodeURIComponent(bank_code)}`)
+    if (!r.ok || !r.json?.data?.account_name) {
+      return NextResponse.json({
+        error: r.json?.message || 'Account could not be verified with your bank. Check bank and account number.',
+      }, { status: 400 })
+    }
+    const resolvedAccountName = r.json.data.account_name
+
+    // 1. Save bank details to businesses
     const bizUpdate = {
       bank_name: bank_name.trim(),
       account_number: account_number.trim(),
-      account_name: account_name.trim(),
+      account_name: resolvedAccountName,
     }
     if (payment_terms !== undefined) bizUpdate.payment_terms = payment_terms?.trim() || null
 
@@ -54,7 +63,7 @@ export async function POST(req) {
       .from('businesses').update(bizUpdate).eq('id', business_id)
     if (bizErr) throw new Error(bizErr.message)
 
-    // 2. Upsert merchant_payout_accounts with active status
+    // 2. Upsert merchant_payout_accounts
     const { data: existing } = await supabaseAdmin
       .from('merchant_payout_accounts').select('*').eq('business_id', business_id).maybeSingle()
 
@@ -90,7 +99,7 @@ export async function POST(req) {
       if (insErr) throw new Error(insErr.message)
     }
 
-    // 3. Trigger Paystack subaccount creation via getUsablePayout
+    // 3. Trigger Paystack subaccount
     const payout = await getUsablePayout(business_id)
     if (!payout || !payout.paystack_subaccount_code) {
       return NextResponse.json({
@@ -103,6 +112,7 @@ export async function POST(req) {
       subaccount_code: payout.paystack_subaccount_code,
       bank_code: payout.bank_code,
       account_number: payout.account_number,
+      account_name: resolvedAccountName,
       payment_enabled: true,
     })
   } catch (err) {

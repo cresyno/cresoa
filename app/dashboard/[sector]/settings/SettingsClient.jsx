@@ -50,6 +50,8 @@ export default function SettingsClient() {
   });
   const [savingBank, setSavingBank] = useState(false);
   const [enabling, setEnabling] = useState(false);
+  const [resolvingAccount, setResolvingAccount] = useState(false);
+  const [resolveError, setResolveError] = useState('');
 
   // Tracking
   const [tracking, setTracking] = useState({
@@ -143,6 +145,53 @@ export default function SettingsClient() {
 
   useEffect(() => { loadSettings(); }, [loadSettings]);
 
+  // ─── Auto-resolve account name when account_number is 10 digits + bank picked ───
+  useEffect(() => {
+    const num = bank.account_number;
+    const code = bank.bank_code;
+
+    if (num.length !== 10 || !code) {
+      setResolveError('');
+      setResolvingAccount(false);
+      return;
+    }
+
+    let cancelled = false;
+    setResolvingAccount(true);
+    setResolveError('');
+
+    const timer = setTimeout(async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session || cancelled) return;
+        const res = await fetch(
+          `/api/payments/resolve-account?account_number=${encodeURIComponent(num)}&bank_code=${encodeURIComponent(code)}`,
+          { headers: { Authorization: `Bearer ${session.access_token}` } }
+        );
+        const result = await res.json();
+        if (cancelled) return;
+        if (!res.ok) {
+          setResolveError(result.error || 'Account not found. Check bank and number.');
+          setBank(prev => ({ ...prev, account_name: '' }));
+        } else {
+          setResolveError('');
+          setBank(prev => ({ ...prev, account_name: result.account_name }));
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setResolveError('Could not verify. Try again.');
+        }
+      } finally {
+        if (!cancelled) setResolvingAccount(false);
+      }
+    }, 500);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [bank.account_number, bank.bank_code]);
+
   const loadBanks = useCallback(async () => {
     if (banks.length > 0) return;
     try {
@@ -211,7 +260,8 @@ export default function SettingsClient() {
     if (!bank.bank_name) return showToast('Select a bank first', 'error');
     if (!bank.bank_code) return showToast('Pick a bank from the list', 'error');
     if (!bank.account_number || !/^\d{10}$/.test(bank.account_number)) return showToast('Enter a valid 10-digit account number', 'error');
-    if (!bank.account_name.trim()) return showToast('Enter the account name', 'error');
+    if (!bank.account_name) return showToast('Account not verified yet', 'error');
+    if (resolveError) return showToast(resolveError, 'error');
 
     setEnabling(true);
     try {
@@ -224,7 +274,6 @@ export default function SettingsClient() {
           bank_code: bank.bank_code,
           bank_name: bank.bank_name,
           account_number: bank.account_number,
-          account_name: bank.account_name,
           payment_terms: bank.payment_terms,
         }),
       });
@@ -232,6 +281,9 @@ export default function SettingsClient() {
       if (!res.ok) throw new Error(result.error || 'Failed to enable payments');
       setPaymentEnabled(true);
       setSubaccountCode(result.subaccount_code);
+      if (result.account_name) {
+        setBank(prev => ({ ...prev, account_name: result.account_name }));
+      }
       showToast('Online payments enabled!');
     } catch (err) {
       showToast(err.message || 'Failed to enable payments', 'error');
@@ -311,6 +363,9 @@ export default function SettingsClient() {
     ? banks.filter(b => b.name.toLowerCase().includes(bankSearch.toLowerCase()))
     : banks;
 
+  const accountIsResolved = !!bank.account_name && !resolvingAccount && !resolveError;
+  const canEnable = accountIsResolved && !!bank.bank_name;
+
   if (loading) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center">
@@ -334,7 +389,6 @@ export default function SettingsClient() {
   return (
     <div className="px-5 pt-2 pb-24 max-w-lg mx-auto font-sans min-h-full">
 
-      {/* Header */}
       <div className="flex items-center gap-3 mb-5">
         <button
           onClick={() => router.push(`/dashboard/${sector}`)}
@@ -345,7 +399,7 @@ export default function SettingsClient() {
         <h1 className="text-[22px] font-extrabold text-[#081B3D]">Settings</h1>
       </div>
 
-      {/* ─── SECTION 1: Business Profile ─── */}
+      {/* ─── Profile ─── */}
       <div className="bg-white rounded-[24px] p-5 shadow-sm border border-gray-100 mb-4">
         <div className="flex items-center gap-2 mb-4">
           <User className="w-5 h-5 text-[#081B3D]" />
@@ -366,82 +420,46 @@ export default function SettingsClient() {
               <Camera className="w-6 h-6 text-gray-400" />
             )}
           </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={handleLogoPick}
-          />
+          <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleLogoPick} />
         </div>
 
         <div className="flex flex-col gap-3">
           <Field label="Business Name" required icon={<Building2 className="w-4 h-4" />}>
-            <input
-              type="text"
-              value={profile.name}
-              onChange={e => setProfile({ ...profile, name: e.target.value })}
+            <input type="text" value={profile.name} onChange={e => setProfile({ ...profile, name: e.target.value })}
               placeholder="Enter your business name"
-              className="w-full pl-10 pr-4 py-3.5 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all"
-            />
+              className="w-full pl-10 pr-4 py-3.5 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all" />
           </Field>
-
           <Field label="Phone" icon={<Phone className="w-4 h-4" />}>
-            <input
-              type="tel"
-              value={profile.phone}
-              onChange={e => setProfile({ ...profile, phone: e.target.value })}
+            <input type="tel" value={profile.phone} onChange={e => setProfile({ ...profile, phone: e.target.value })}
               placeholder="e.g. 08012345678"
-              className="w-full pl-10 pr-4 py-3.5 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all"
-            />
+              className="w-full pl-10 pr-4 py-3.5 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all" />
           </Field>
-
           <Field label="WhatsApp" icon={<MessageCircle className="w-4 h-4" />}>
-            <input
-              type="tel"
-              value={profile.whatsapp}
-              onChange={e => setProfile({ ...profile, whatsapp: e.target.value })}
+            <input type="tel" value={profile.whatsapp} onChange={e => setProfile({ ...profile, whatsapp: e.target.value })}
               placeholder="WhatsApp number for customer chat"
-              className="w-full pl-10 pr-4 py-3.5 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all"
-            />
+              className="w-full pl-10 pr-4 py-3.5 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all" />
           </Field>
-
           <Field label="Email" icon={<Mail className="w-4 h-4" />}>
-            <input
-              type="email"
-              value={profile.email}
-              onChange={e => setProfile({ ...profile, email: e.target.value })}
+            <input type="email" value={profile.email} onChange={e => setProfile({ ...profile, email: e.target.value })}
               placeholder="Business contact email"
-              className="w-full pl-10 pr-4 py-3.5 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all"
-            />
+              className="w-full pl-10 pr-4 py-3.5 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all" />
           </Field>
-
           <Field label="Address" icon={<MapPin className="w-4 h-4" />}>
-            <input
-              type="text"
-              value={profile.address}
-              onChange={e => setProfile({ ...profile, address: e.target.value })}
+            <input type="text" value={profile.address} onChange={e => setProfile({ ...profile, address: e.target.value })}
               placeholder="Street address"
-              className="w-full pl-10 pr-4 py-3.5 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all"
-            />
+              className="w-full pl-10 pr-4 py-3.5 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all" />
           </Field>
-
           <div>
             <label className="block text-sm font-bold text-[#081B3D] mb-1.5">Description <span className="text-gray-400 font-normal">(optional)</span></label>
-            <textarea
-              value={profile.description}
-              onChange={e => setProfile({ ...profile, description: e.target.value })}
-              rows={3}
-              placeholder="Briefly describe what your business does"
-              className="w-full px-4 py-3 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all resize-none"
-            />
+            <textarea value={profile.description} onChange={e => setProfile({ ...profile, description: e.target.value })}
+              rows={3} placeholder="Briefly describe what your business does"
+              className="w-full px-4 py-3 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all resize-none" />
           </div>
-
           <SaveButton onClick={saveProfile} loading={savingProfile} label="Save Profile" />
         </div>
       </div>
 
-      {/* ─── SECTION 2: Bank & Payments ─── */}
+      {/* ─── Bank & Payments ─── */}
 <div className="bg-white rounded-[24px] p-5 shadow-sm border border-gray-100 mb-4">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
@@ -489,46 +507,53 @@ export default function SettingsClient() {
             />
           </Field>
 
-          <Field label="Account Name">
-            <input
-              type="text"
-              value={bank.account_name}
-              onChange={e => setBank({ ...bank, account_name: e.target.value })}
-              placeholder="Name as it appears on bank account"
-              className="w-full px-4 py-3.5 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all"
-            />
-          </Field>
+          {/* Account Name — read-only, auto-resolved from bank */}
+          <div>
+            <label className="block text-sm font-bold text-[#081B3D] mb-1.5">Account Name</label>
+            <div className="relative">
+              <input
+                type="text"
+                value={bank.account_name}
+                readOnly
+                placeholder={
+                  resolvingAccount
+                    ? 'Verifying account...'
+                    : 'Auto-filled from bank after entering account number'
+                }
+                className="w-full px-4 py-3.5 pr-12 rounded-2xl bg-gray-100 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 cursor-not-allowed"
+              />
+              {resolvingAccount && (
+                <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#081B3D] animate-spin" />
+              )}
+              {bank.account_name && !resolvingAccount && (
+                <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-green-500" />
+              )}
+            </div>
+            {resolveError && (
+              <p className="text-xs text-red-500 font-semibold mt-1.5 flex items-center gap-1">
+                <AlertCircle className="w-3.5 h-3.5" /> {resolveError}
+              </p>
+            )}
+          </div>
 
           <div className="grid grid-cols-2 gap-3">
             <Field label="CAC Number">
-              <input
-                type="text"
-                value={bank.cac_number}
-                onChange={e => setBank({ ...bank, cac_number: e.target.value })}
+              <input type="text" value={bank.cac_number} onChange={e => setBank({ ...bank, cac_number: e.target.value })}
                 placeholder="RC-123456"
-                className="w-full px-4 py-3.5 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all"
-              />
+                className="w-full px-4 py-3.5 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all" />
             </Field>
             <Field label="TIN Number">
-              <input
-                type="text"
-                value={bank.tin_number}
-                onChange={e => setBank({ ...bank, tin_number: e.target.value })}
+              <input type="text" value={bank.tin_number} onChange={e => setBank({ ...bank, tin_number: e.target.value })}
                 placeholder="TIN"
-                className="w-full px-4 py-3.5 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all"
-              />
+                className="w-full px-4 py-3.5 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all" />
             </Field>
           </div>
 
           <div>
             <label className="block text-sm font-bold text-[#081B3D] mb-1.5">Payment Terms <span className="text-gray-400 font-normal">(optional)</span></label>
-            <textarea
-              value={bank.payment_terms}
-              onChange={e => setBank({ ...bank, payment_terms: e.target.value })}
-              rows={2}
-              placeholder="e.g. 50% deposit required before work begins"
-              className="w-full px-4 py-3 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all resize-none"
-            />
+            <textarea value={bank.payment_terms} onChange={e => setBank({ ...bank, payment_terms: e.target.value })}
+              rows={2} placeholder="e.g. 50% deposit required before work begins"
+              className="w-full px-4 py-3 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all resize-none" />
           </div>
 
           <SaveButton onClick={saveBank} loading={savingBank} label="Save Bank Details" />
@@ -536,7 +561,7 @@ export default function SettingsClient() {
           <button
             type="button"
             onClick={enablePayments}
-            disabled={enabling}
+            disabled={enabling || !canEnable}
             className="w-full bg-gradient-to-r from-[#F5A623] to-[#E8941A] text-white font-bold text-[15px] py-4 rounded-full flex items-center justify-center gap-2 shadow-lg shadow-orange-500/20 active:scale-[0.98] transition-transform disabled:opacity-50"
           >
             {enabling ? (
@@ -548,109 +573,90 @@ export default function SettingsClient() {
               </>
             )}
           </button>
+          {!canEnable && !enabling && (
+            <p className="text-[11px] text-gray-500 text-center font-medium">
+              {resolvingAccount
+                ? 'Verifying account with your bank...'
+                : resolveError
+                ? 'Fix account details above to enable payments'
+                : 'Enter bank + 10-digit account number to verify'}
+            </p>
+          )}
         </div>
       </div>
 
-      {/* ─── SECTION 3: Tracking Page ─── */}
+      {/* ─── Tracking Page ─── */}
       <div className="bg-white rounded-[24px] p-5 shadow-sm border border-gray-100 mb-4">
         <div className="flex items-center gap-2 mb-4">
           <Palette className="w-5 h-5 text-[#081B3D]" />
           <h2 className="text-[16px] font-extrabold text-[#081B3D]">Tracking Page</h2>
         </div>
-
         <div className="flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-sm font-bold text-[#081B3D] mb-1.5">Primary Color</label>
               <div className="flex items-center gap-2">
-                <input
-                  type="color"
-                  value={tracking.tracking_primary_color}
+                <input type="color" value={tracking.tracking_primary_color}
                   onChange={e => setTracking({ ...tracking, tracking_primary_color: e.target.value })}
-                  className="w-12 h-12 rounded-xl border border-gray-200 cursor-pointer"
-                />
-                <input
-                  type="text"
-                  value={tracking.tracking_primary_color}
+                  className="w-12 h-12 rounded-xl border border-gray-200 cursor-pointer" />
+                <input type="text" value={tracking.tracking_primary_color}
                   onChange={e => setTracking({ ...tracking, tracking_primary_color: e.target.value })}
-                  className="flex-1 px-3 py-3 rounded-xl bg-gray-50 border border-transparent text-[#081B3D] font-mono font-semibold text-[12px] focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all"
-                />
+                  className="flex-1 px-3 py-3 rounded-xl bg-gray-50 border border-transparent text-[#081B3D] font-mono font-semibold text-[12px] focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all" />
               </div>
             </div>
-
             <div>
               <label className="block text-sm font-bold text-[#081B3D] mb-1.5">Background</label>
               <div className="flex items-center gap-2">
-                <input
-                  type="color"
-                  value={tracking.tracking_bg_color}
+                <input type="color" value={tracking.tracking_bg_color}
                   onChange={e => setTracking({ ...tracking, tracking_bg_color: e.target.value })}
-                  className="w-12 h-12 rounded-xl border border-gray-200 cursor-pointer"
-                />
-                <input
-                  type="text"
-                  value={tracking.tracking_bg_color}
+                  className="w-12 h-12 rounded-xl border border-gray-200 cursor-pointer" />
+                <input type="text" value={tracking.tracking_bg_color}
                   onChange={e => setTracking({ ...tracking, tracking_bg_color: e.target.value })}
-                  className="flex-1 px-3 py-3 rounded-xl bg-gray-50 border border-transparent text-[#081B3D] font-mono font-semibold text-[12px] focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all"
-                />
+                  className="flex-1 px-3 py-3 rounded-xl bg-gray-50 border border-transparent text-[#081B3D] font-mono font-semibold text-[12px] focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all" />
               </div>
             </div>
           </div>
-
           <div>
             <label className="block text-sm font-bold text-[#081B3D] mb-1.5">Welcome Message</label>
-            <input
-              type="text"
-              value={tracking.tracking_welcome_message}
+            <input type="text" value={tracking.tracking_welcome_message}
               onChange={e => setTracking({ ...tracking, tracking_welcome_message: e.target.value })}
               placeholder="Shown at the top of the customer's tracking page"
-              className="w-full px-4 py-3.5 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all"
-            />
+              className="w-full px-4 py-3.5 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all" />
           </div>
-
           <div>
             <label className="block text-sm font-bold text-[#081B3D] mb-1.5">Footer Message</label>
-            <input
-              type="text"
-              value={tracking.tracking_footer_message}
+            <input type="text" value={tracking.tracking_footer_message}
               onChange={e => setTracking({ ...tracking, tracking_footer_message: e.target.value })}
               placeholder="Shown at the bottom — e.g. Thank you for your business"
-              className="w-full px-4 py-3.5 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all"
-            />
+              className="w-full px-4 py-3.5 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all" />
           </div>
-
           <SaveButton onClick={saveTracking} loading={savingTracking} label="Save Tracking Page" />
         </div>
       </div>
 
-      {/* ─── SECTION 4: Social Links ─── */}
+      {/* ─── Social Links ─── */}
       <div className="bg-white rounded-[24px] p-5 shadow-sm border border-gray-100 mb-4">
         <div className="flex items-center gap-2 mb-4">
           <Share2 className="w-5 h-5 text-[#081B3D]" />
           <h2 className="text-[16px] font-extrabold text-[#081B3D]">Social Links</h2>
         </div>
-
         <div className="flex flex-col gap-3">
           {SOCIAL_FIELDS.map(field => (
             <Field key={field.key} label={field.label}>
               <div className="relative">
                 <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <input
-                  type="text"
-                  value={socials[field.key]}
+                <input type="text" value={socials[field.key]}
                   onChange={e => setSocials({ ...socials, [field.key]: e.target.value })}
                   placeholder={field.placeholder}
-                  className="w-full pl-10 pr-4 py-3.5 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all"
-                />
+                  className="w-full pl-10 pr-4 py-3.5 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all" />
               </div>
             </Field>
           ))}
-
           <SaveButton onClick={saveSocials} loading={savingSocials} label="Save Social Links" />
         </div>
       </div>
 
-      {/* ─── Bank Picker Modal ─── */}
+      {/* Bank Picker Modal */}
       {showBankPicker && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm px-4 pb-4 sm:items-center sm:p-0">
           <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col h-[75vh] sm:h-[60vh]">
@@ -663,34 +669,22 @@ export default function SettingsClient() {
               </div>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <input
-                  type="text"
-                  value={bankSearch}
-                  onChange={e => setBankSearch(e.target.value)}
+                <input type="text" value={bankSearch} onChange={e => setBankSearch(e.target.value)}
                   placeholder="Search banks..."
-                  className="w-full pl-10 pr-4 py-3 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all"
-                />
+                  className="w-full pl-10 pr-4 py-3 rounded-2xl bg-gray-50 border border-transparent text-[#081B3D] font-semibold placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#081B3D] transition-all" />
               </div>
             </div>
-
             <div className="flex-1 overflow-y-auto p-2">
               {banks.length === 0 ? (
-                <div className="text-center py-8">
-                  <Loader2 className="w-6 h-6 text-gray-400 animate-spin mx-auto" />
-                </div>
+                <div className="text-center py-8"><Loader2 className="w-6 h-6 text-gray-400 animate-spin mx-auto" /></div>
               ) : filteredBanks.length === 0 ? (
                 <p className="text-center text-gray-500 py-8 text-sm">No banks match "{bankSearch}"</p>
               ) : (
                 filteredBanks.map(b => (
-                  <button
-                    key={b.code}
-                    onClick={() => selectBank(b)}
+                  <button key={b.code} onClick={() => selectBank(b)}
                     className={`w-full text-left px-4 py-3.5 rounded-xl mb-1 flex items-center justify-between font-semibold text-[14px] transition-colors ${
-                      bank.bank_code === b.code
-                        ? 'bg-blue-50 text-[#081B3D]'
-                        : 'text-gray-700 hover:bg-gray-50'
-                    }`}
-                  >
+                      bank.bank_code === b.code ? 'bg-blue-50 text-[#081B3D]' : 'text-gray-700 hover:bg-gray-50'
+                    }`}>
                     <span>{b.name}</span>
                     {bank.bank_code === b.code && <Check className="w-5 h-5 text-[#F5A623]" strokeWidth={3} />}
                   </button>
@@ -701,16 +695,11 @@ export default function SettingsClient() {
         </div>
       )}
 
-      {/* ─── Toast ─── */}
       {toast.message && (
         <div className={`fixed bottom-24 left-1/2 -translate-x-1/2 px-6 py-3 rounded-full shadow-xl font-bold text-sm z-50 flex items-center gap-2 ${
           toast.type === 'error' ? 'bg-red-500 text-white' : 'bg-[#081B3D] text-white'
         }`}>
-          {toast.type === 'error' ? (
-            <AlertCircle className="w-5 h-5" />
-          ) : (
-            <CheckCircle2 className="w-5 h-5 text-green-400" />
-          )}
+          {toast.type === 'error' ? <AlertCircle className="w-5 h-5" /> : <CheckCircle2 className="w-5 h-5 text-green-400" />}
           {toast.message}
         </div>
       )}
@@ -725,11 +714,7 @@ function Field({ label, required, icon, children }) {
         {label} {required && <span className="text-red-500">*</span>}
       </label>
       <div className="relative">
-        {icon && (
-          <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
-            {icon}
-          </div>
-        )}
+        {icon && <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">{icon}</div>}
         {children}
       </div>
     </div>
@@ -738,20 +723,9 @@ function Field({ label, required, icon, children }) {
 
 function SaveButton({ onClick, loading, label }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={loading}
-      className="w-full bg-[#081B3D] text-white font-bold text-[14px] py-3.5 rounded-full flex items-center justify-center gap-2 shadow-lg active:scale-[0.98] transition-transform disabled:opacity-50"
-    >
-      {loading ? (
-        <Loader2 className="w-5 h-5 animate-spin" />
-      ) : (
-        <>
-          <Save className="w-4 h-4" />
-          {label}
-        </>
-      )}
+    <button type="button" onClick={onClick} disabled={loading}
+      className="w-full bg-[#081B3D] text-white font-bold text-[14px] py-3.5 rounded-full flex items-center justify-center gap-2 shadow-lg active:scale-[0.98] transition-transform disabled:opacity-50">
+      {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <><Save className="w-4 h-4" />{label}</>}
     </button>
   );
 }

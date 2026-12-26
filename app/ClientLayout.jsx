@@ -5,7 +5,7 @@ import TessaFloatingWidget from '@/components/support/TessaFloatingWidget';
 import MobileApiRewrite from '@/components/MobileApiRewrite';
 import { supabase } from '@/lib/supabaseClient';
 
-const DEFAULT_LOCK_TIMEOUT_MINUTES = 60;
+const DEFAULT_LOCK_TIMEOUT_MINUTES = 2;
 const ACTIVITY_DEBOUNCE_MS = 5000;
 
 export default function ClientLayout({ children }) {
