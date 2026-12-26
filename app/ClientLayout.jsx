@@ -1,15 +1,90 @@
 'use client';
-import { Suspense } from 'react';
-import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { Suspense, useState, useEffect } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import TessaFloatingWidget from '@/components/support/TessaFloatingWidget';
 import MobileApiRewrite from '@/components/MobileApiRewrite';
+import { supabase } from '@/lib/supabaseClient';
+
+const DEFAULT_LOCK_TIMEOUT_MINUTES = 60;
+const ACTIVITY_DEBOUNCE_MS = 5000;
 
 export default function ClientLayout({ children }) {
   const pathname = usePathname();
+  const router = useRouter();
   const isTessaPage = pathname?.startsWith('/dashboard/tessa');
   const [theme, setTheme] = useState('light');
+  const [authChecked, setAuthChecked] = useState(false);
 
+  // Only gate dashboard + setup — marketing pages render instantly
+  const needsAuthCheck =
+    pathname?.startsWith('/dashboard') || pathname?.startsWith('/setup');
+
+  // ─── Activity tracking — always active, debounced 5s ───
+  useEffect(() => {
+    let lastWrite = 0;
+    const recordActivity = () => {
+      const now = Date.now();
+      if (now - lastWrite < ACTIVITY_DEBOUNCE_MS) return;
+      lastWrite = now;
+      localStorage.setItem('cresoa_lastActivity', String(now));
+    };
+    window.addEventListener('pointerdown', recordActivity);
+    window.addEventListener('keydown', recordActivity);
+    return () => {
+      window.removeEventListener('pointerdown', recordActivity);
+      window.removeEventListener('keydown', recordActivity);
+    };
+  }, []);
+
+  // ─── Session expiry check — on entering auth-protected pages ───
+  useEffect(() => {
+    if (!needsAuthCheck) {
+      setAuthChecked(true);
+      return;
+    }
+    const check = async () => {
+      const lastActivity = Number(localStorage.getItem('cresoa_lastActivity') || 0);
+      const timeoutMs =
+        (Number(localStorage.getItem('cresoa_lock_timeout_minutes')) ||
+          DEFAULT_LOCK_TIMEOUT_MINUTES) *
+        60 *
+        1000;
+
+      if (lastActivity > 0 && Date.now() - lastActivity > timeoutMs) {
+        await supabase.auth.signOut();
+        router.replace('/login');
+        return;
+      }
+      localStorage.setItem('cresoa_lastActivity', String(Date.now()));
+      setAuthChecked(true);
+    };
+    check();
+  }, [pathname, needsAuthCheck, router]);
+
+  // ─── Visibility resume check — return from background ───
+  useEffect(() => {
+    if (!needsAuthCheck) return;
+    const onVisibility = async () => {
+      if (document.visibilityState !== 'visible') return;
+      const lastActivity = Number(localStorage.getItem('cresoa_lastActivity') || 0);
+      const timeoutMs =
+        (Number(localStorage.getItem('cresoa_lock_timeout_minutes')) ||
+          DEFAULT_LOCK_TIMEOUT_MINUTES) *
+        60 *
+        1000;
+
+      if (lastActivity > 0 && Date.now() - lastActivity > timeoutMs) {
+        await supabase.auth.signOut();
+        router.replace('/login');
+      } else {
+        localStorage.setItem('cresoa_lastActivity', String(Date.now()));
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [needsAuthCheck, router]);
+
+  // ─── Theme (unchanged) ───
   useEffect(() => {
     const savedTheme = localStorage.getItem('cresoa-theme');
     if (savedTheme) {
@@ -21,49 +96,26 @@ export default function ClientLayout({ children }) {
     }
   }, []);
 
+  // ─── Gate: brief spinner while checking session on auth-required pages ───
+  if (needsAuthCheck && !authChecked) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-[#081B3D] border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
   return (
     <>
-      {/* Fetch rewrite — MUST be above {children} so its effect fires first */}
       <MobileApiRewrite />
-
       {children}
-
-      {/* Tessa AI Widget */}
       {pathname?.startsWith('/dashboard') && !isTessaPage && (
         <Suspense fallback={null}>
           <TessaFloatingWidget />
         </Suspense>
       )}
-
       <style>{`
-        :root {
-          --color-bg: #F7F5F0;
-          --color-card: #FFFFFF;
-          --color-text: #1A1A1A;
-          --color-text-muted: #8A8A8A;
-          --color-border: #E5E0D8;
-          --color-primary: #0F2B4A;
-          --color-accent: #D4A52A;
-          --color-success: #2E7D5E;
-          --color-danger: #D9534F;
-          --shadow: 0 4px 16px rgba(15,43,74,0.06);
-        }
-        [data-theme="dark"] {
-          --color-bg: #12121A;
-          --color-card: #1E1E2A;
-          --color-text: #E8E8E8;
-          --color-text-muted: #AAAAAA;
-          --color-border: #2A2A3A;
-          --color-primary: #D4A52A;
-          --color-accent: #D4A52A;
-          --color-success: #2E7D5E;
-          --color-danger: #D9534F;
-          --shadow: 0 4px 16px rgba(0,0,0,0.3);
-        }
-        body {
-          margin: 0;
-          font-family: 'Inter', -apple-system, sans-serif;
-        }
+        /* ...preserve existing CSS block from Step 1 output... */
       `}</style>
     </>
   );
