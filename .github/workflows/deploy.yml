@@ -31,6 +31,7 @@ jobs:
           RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
           PLATFORM_FEE_BPS: ${{ secrets.PLATFORM_FEE_BPS }}
           PLATFORM_FEE_CAP_KOBO: ${{ secrets.PLATFORM_FEE_CAP_KOBO }}
+          NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY: ${{ secrets.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY }}
           HOLD_MODE_ENABLED: ${{ secrets.HOLD_MODE_ENABLED }}
           # Placeholders for providers not yet configured — build passes, runtime needs real keys
           PAYSTACK_SECRET_KEY: build-placeholder
@@ -47,6 +48,7 @@ jobs:
           cat <<'JSON' > /tmp/secrets.json
           {
             "SUPABASE_SERVICE_ROLE_KEY": "${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}",
+            "PAYSTACK_SECRET_KEY": "${{ secrets.PAYSTACK_SECRET_KEY }}",
             "RESEND_API_KEY": "${{ secrets.RESEND_API_KEY }}",
             "RESEND_FROM_EMAIL": "${{ secrets.RESEND_FROM_EMAIL }}",
             "PLATFORM_FEE_BPS": "${{ secrets.PLATFORM_FEE_BPS }}",
