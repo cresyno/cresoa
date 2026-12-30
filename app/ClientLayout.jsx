@@ -4,7 +4,9 @@ import { usePathname, useRouter } from 'next/navigation';
 import TessaFloatingWidget from '@/components/support/TessaFloatingWidget';
 import MobileApiRewrite from '@/components/MobileApiRewrite';
 import OfflineBanner from '@/components/OfflineBanner';
-import { clearOfflineCache } from '@/lib/offlineCache';import { supabase } from '@/lib/supabaseClient';
+import { clearOfflineCache } from '@/lib/offlineCache';
+import { useFeatureFlag } from '@/lib/useFeatureFlag';
+import { supabase } from '@/lib/supabaseClient';
 
 const DEFAULT_LOCK_TIMEOUT_MINUTES = 60;
 const ACTIVITY_DEBOUNCE_MS = 5000;
@@ -15,6 +17,7 @@ export default function ClientLayout({ children }) {
   const isTessaPage = pathname?.startsWith('/dashboard/tessa');
   const [theme, setTheme] = useState('light');
   const [authChecked, setAuthChecked] = useState(false);
+  const tessaAiEnabled = useFeatureFlag('tessa_ai', true);
 
   // Only gate dashboard + setup — marketing pages render instantly
   const needsAuthCheck =
@@ -121,7 +124,7 @@ export default function ClientLayout({ children }) {
       <MobileApiRewrite />
       <OfflineBanner />
       {children}
-      {pathname?.startsWith('/dashboard') && !isTessaPage && (
+      {pathname?.startsWith('/dashboard') && !isTessaPage && tessaAiEnabled && (
         <Suspense fallback={null}>
           <TessaFloatingWidget />
         </Suspense>

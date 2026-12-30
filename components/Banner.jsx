@@ -2,8 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import { Icon } from './Icon';
+import { useFeatureFlag } from '@/lib/useFeatureFlag';
 
 export default function Banner() {
+  const bannerEnabled = useFeatureFlag('homepage_banner', true);
   const [banner, setBanner] = useState(null);
   const [dismissed, setDismissed] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -39,6 +41,7 @@ export default function Banner() {
     }
   };
 
+  if (!bannerEnabled) return null;
   if (loading || !banner || !banner.show || dismissed) {
     return null;
   }

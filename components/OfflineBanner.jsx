@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { WifiOff, Wifi } from 'lucide-react';
+import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 
 export default function OfflineBanner() {
   const [state, setState] = useState(null); // 'offline' | 'weak' | 'restored' | null
@@ -41,9 +41,9 @@ export default function OfflineBanner() {
   if (!state) return null;
 
   const cfg = {
-    offline:  { bg: '#FEF3C7', color: '#92400E', Icon: WifiOff, text: 'You are offline — showing saved data' },
-    weak:     { bg: '#FEF3C7', color: '#92400E', Icon: WifiOff, text: 'Weak connection — showing saved data' },
-    restored: { bg: '#D1FAE5', color: '#065F46', Icon: Wifi,   text: 'Back online' },
+    offline:  { bg: '#FEF3C7', color: '#92400E', Icon: AlertTriangle, text: 'You are offline — showing saved data' },
+    weak:     { bg: '#FEF3C7', color: '#92400E', Icon: AlertTriangle, text: 'Weak connection — showing saved data' },
+    restored: { bg: '#D1FAE5', color: '#065F46', Icon: CheckCircle2,   text: 'Back online' },
   }[state];
   if (!cfg) return null;
   const { bg, color, Icon, text } = cfg;
