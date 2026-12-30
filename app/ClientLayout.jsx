@@ -3,7 +3,8 @@ import { Suspense, useState, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import TessaFloatingWidget from '@/components/support/TessaFloatingWidget';
 import MobileApiRewrite from '@/components/MobileApiRewrite';
-import { supabase } from '@/lib/supabaseClient';
+import OfflineBanner from '@/components/OfflineBanner';
+import { clearOfflineCache } from '@/lib/offlineCache';import { supabase } from '@/lib/supabaseClient';
 
 const DEFAULT_LOCK_TIMEOUT_MINUTES = 60;
 const ACTIVITY_DEBOUNCE_MS = 5000;
@@ -97,6 +98,16 @@ export default function ClientLayout({ children }) {
   }, []);
 
   // ─── Gate: brief spinner while checking session on auth-required pages ───
+  // ─── Clear offline cache on sign-in/sign-out (multi-tenant safety) ───
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT' || event === 'SIGNED_IN') {
+        clearOfflineCache();
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
   if (needsAuthCheck && !authChecked) {
     return (
       <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
@@ -108,6 +119,7 @@ export default function ClientLayout({ children }) {
   return (
     <>
       <MobileApiRewrite />
+      <OfflineBanner />
       {children}
       {pathname?.startsWith('/dashboard') && !isTessaPage && (
         <Suspense fallback={null}>
