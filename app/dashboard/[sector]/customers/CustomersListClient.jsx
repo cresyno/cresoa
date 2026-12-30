@@ -5,7 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { supabase } from '../../../../lib/supabaseClient';
 import { 
   Search, Plus, User, Phone, Mail, ShoppingBag, ChevronRight, 
-  Loader2, X, CheckCircle2, Users, Activity
+  Loader2, X, CheckCircle2, Users, Activity, AlertTriangle
 } from 'lucide-react';
 
 export default function CustomersPage() {
@@ -24,6 +24,7 @@ export default function CustomersPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [toast, setToast] = useState('');
+  const [limitError, setLimitError] = useState(null);
 
   // Add Form State
   const [newName, setNewName] = useState('');
@@ -97,7 +98,21 @@ export default function CustomersPage() {
         body: JSON.stringify({ business_id: businessId, name: newName, phone: newPhone, email: newEmail })
       });
       
-      if (!res.ok) throw new Error('Failed to create customer');
+      const result = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        if (result.code === 'LIMIT_REACHED') {
+          setLimitError({
+            message: result.error || 'You have reached your plan limit.',
+            plan: result.plan,
+            limit: result.limit,
+            resource: result.resource || 'customers',
+          });
+          setShowAddModal(false);
+          return;
+        }
+        throw new Error(result.error || 'Failed to create customer');
+      }
 
       await fetchCustomers(1); // Refresh list
       setShowAddModal(false);
@@ -284,6 +299,23 @@ export default function CustomersPage() {
               {saving ? 'Saving...' : 'Save Customer'}
             </button>
           </form>
+        </div>
+      )}
+
+      {/* Plan Limit Reached Modal */}
+      {limitError && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm px-6 animate-fade-in">
+          <div className="bg-white w-full max-w-sm rounded-3xl shadow-2xl p-6 animate-slide-up">
+            <div className="w-16 h-16 rounded-full bg-orange-50 flex items-center justify-center mb-4 mx-auto">
+              <AlertTriangle className="w-8 h-8 text-[#F5A623]" />
+            </div>
+            <h2 className="text-xl font-extrabold text-[#081B3D] text-center mb-2">Plan Limit Reached</h2>
+            <p className="text-gray-500 text-sm text-center mb-6">{limitError.message}</p>
+            <div className="flex gap-3">
+              <button type="button" onClick={() => setLimitError(null)} className="flex-1 bg-gray-100 text-[#081B3D] font-bold py-3.5 rounded-full active:scale-[0.98] transition-transform">Close</button>
+              <button type="button" onClick={() => { setLimitError(null); router.push(`/dashboard/${sector}/billing`); }} className="flex-1 bg-[#081B3D] text-white font-bold py-3.5 rounded-full shadow-lg active:scale-[0.98] transition-transform">Upgrade</button>
+            </div>
+          </div>
         </div>
       )}
 

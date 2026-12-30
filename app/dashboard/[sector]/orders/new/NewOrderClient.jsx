@@ -47,6 +47,7 @@ export default function NewOrderWizard() {
   const [savingCustomer, setSavingCustomer] = useState(false);
 
   const [alertConfig, setAlertConfig] = useState({ isOpen: false, title: '', message: '', type: 'error' });
+  const [limitError, setLimitError] = useState(null);
   const showAlert = (title, message, type = 'error') => setAlertConfig({ isOpen: true, title, message, type });
 
   useEffect(() => {
@@ -140,41 +141,46 @@ export default function NewOrderWizard() {
         await supabase.from('customers').update({ measurements: formData.measurements }).eq('id', formData.customer_id);
       }
 
-      const orderPayload = {
-        business_id: businessId,
-        customer_id: formData.customer_id,
-        title: formData.title.trim(),
-        description: formData.notes.trim() || null,
-        price: Number(formData.price) || 0,
-        amount_paid: Number(formData.amount_paid) || 0,
-        current_status: 'Order placed',
-        due_date: formData.delivery_date || null,
-        category: formData.category,
-        quantity: Number(formData.quantity) || 1,
-        fabric: formData.fabric.trim() || null,
-        fitting_date: formData.fitting_date || null,
-        event_date: formData.event_date || null,
-        measurements: formData.measurements || {},
-        notes: formData.notes.trim() || null,
-        updated_at: new Date().toISOString()
-      };
-
-      const { data: order, error } = await supabase.from('orders').insert(orderPayload).select('id').single();
-      if (error) throw error;
-
-      const { data: { user } } = await supabase.auth.getUser();
-      
-      // O09 Update: Include order_id in activity log
-      await supabase.from('business_activity_logs').insert({ 
-        business_id: businessId, 
-        performed_by: user?.id, 
-        action: 'order_created', 
-        details: { title: formData.title, order_id: order.id } 
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({
+          business_id: businessId,
+          customer_id: formData.customer_id,
+          title: formData.title.trim(),
+          price: Number(formData.price) || 0,
+          amount_paid: Number(formData.amount_paid) || 0,
+          current_status: 'Order placed',
+          due_date: formData.delivery_date || null,
+          category: formData.category,
+          quantity: Number(formData.quantity) || 1,
+          fabric: formData.fabric.trim() || null,
+          fitting_date: formData.fitting_date || null,
+          event_date: formData.event_date || null,
+          measurements: formData.measurements || {},
+          notes: formData.notes.trim() || null,
+        })
       });
 
-      setCreatedOrderId(order.id);
-      setStep(6); // O10: Move to Confirmation Screen
-      
+      const result = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        if (result.code === 'LIMIT_REACHED') {
+          setLimitError({
+            message: result.error || 'You have reached your plan limit.',
+            plan: result.plan,
+            limit: result.limit,
+            resource: result.resource || 'orders',
+          });
+          return;
+        }
+        throw new Error(result.error || 'Failed to create order.');
+      }
+
+      setCreatedOrderId(result.order.id);
+      setStep(6);
+
     } catch (err) {
       showAlert('Error', err.message || 'Failed to create order.');
     } finally {
@@ -455,6 +461,23 @@ export default function NewOrderWizard() {
       </div>
 
       {/* CUSTOM NATIVE ALERT */}
+      {/* Plan Limit Reached Modal */}
+      {limitError && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm px-6 animate-fade-in">
+          <div className="bg-white w-full max-w-sm rounded-3xl shadow-2xl p-6 animate-slide-up">
+            <div className="w-16 h-16 rounded-full bg-orange-50 flex items-center justify-center mb-4 mx-auto">
+              <AlertCircle className="w-8 h-8 text-[#F5A623]" />
+            </div>
+            <h2 className="text-xl font-extrabold text-[#081B3D] text-center mb-2">Plan Limit Reached</h2>
+            <p className="text-gray-500 text-sm text-center mb-6">{limitError.message}</p>
+            <div className="flex gap-3">
+              <button type="button" onClick={() => setLimitError(null)} className="flex-1 bg-gray-100 text-[#081B3D] font-bold py-3.5 rounded-full active:scale-[0.98] transition-transform">Close</button>
+              <button type="button" onClick={() => { setLimitError(null); router.push(`/dashboard/${sector}/billing`); }} className="flex-1 bg-[#081B3D] text-white font-bold py-3.5 rounded-full shadow-lg active:scale-[0.98] transition-transform">Upgrade</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {alertConfig.isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm px-6 animate-fade-in">
           <div className="bg-white w-full max-w-sm rounded-3xl shadow-2xl p-6 flex flex-col items-center text-center animate-scale-in">
