@@ -21,7 +21,7 @@ export default function OtaUpdater() {
         if (m.version === process.env.NEXT_PUBLIC_OTA_VERSION) return setStatus('up to date');
 
         setStatus(`downloading ${m.version}`);
-        const bundle = await CapacitorUpdater.download({ url: m.url, version: m.version });
+        const bundle = await CapacitorUpdater.download({ url: m.url, version: m.version, checksum: m.checksum });
         await CapacitorUpdater.next({ id: bundle.id });
         setStatus(`${m.version} ready, press Home then reopen`);
       } catch (err) {
