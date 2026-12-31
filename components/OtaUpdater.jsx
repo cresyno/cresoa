@@ -1,46 +1,39 @@
 'use client';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 export default function OtaUpdater() {
+  const [status, setStatus] = useState('starting');
+
   useEffect(() => {
-    let cancelled = false;
     (async () => {
       try {
         const { Capacitor } = await import('@capacitor/core');
-        if (!Capacitor.isNativePlatform()) return;
+        if (!Capacitor.isNativePlatform()) return setStatus('');
         const { CapacitorUpdater } = await import('@capgo/capacitor-updater');
-
-        try { await CapacitorUpdater.notifyAppReady(); } catch {}
+        await CapacitorUpdater.notifyAppReady();
 
         const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
-        if (!base) return;
-        const builtVersion = process.env.NEXT_PUBLIC_OTA_VERSION || '';
-        const manifestUrl = `${base}/storage/v1/object/public/ota/manifest.json?t=${Date.now()}`;
-        const res = await fetch(manifestUrl, { cache: 'no-store' });
-        if (!res.ok) return;
-        const manifest = await res.json();
-        if (!manifest || !manifest.version || !manifest.url) return;
-        if (manifest.version === builtVersion) return;
+        if (!base) return setStatus('no Supabase URL');
+        setStatus('checking');
+        const res = await fetch(`${base}/storage/v1/object/public/ota/manifest.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return setStatus(`manifest HTTP ${res.status}`);
+        const m = await res.json();
+        if (m.version === process.env.NEXT_PUBLIC_OTA_VERSION) return setStatus('up to date');
 
-        const lastKey = 'cresoa_ota_last_attempt';
-        try {
-          const last = JSON.parse(localStorage.getItem(lastKey) || 'null');
-          if (last && last.version === manifest.version && Date.now() - last.ts < 30 * 60 * 1000) return;
-          localStorage.setItem(lastKey, JSON.stringify({ version: manifest.version, ts: Date.now() }));
-        } catch {}
-
-        const bundle = await CapacitorUpdater.download({
-          url: manifest.url,
-          version: manifest.version,
-        });
-        if (cancelled) return;
+        setStatus(`downloading ${m.version}`);
+        const bundle = await CapacitorUpdater.download({ url: m.url, version: m.version });
         await CapacitorUpdater.next({ id: bundle.id });
+        setStatus(`${m.version} ready, press Home then reopen`);
       } catch (err) {
-        console.warn('OTA check failed:', err);
+        setStatus(`error: ${err?.message || err}`);
       }
     })();
-    return () => { cancelled = true; };
   }, []);
-  const v = process.env.NEXT_PUBLIC_OTA_VERSION;
-  return v ? <div style={{ position: "fixed", right: 8, bottom: 80, zIndex: 9999, fontSize: 11, opacity: 0.6, pointerEvents: "none" }}>v{v}</div> : null;
+
+  if (!status) return null;
+  return (
+    <div style={{ position: 'fixed', left: 8, right: 8, bottom: 100, zIndex: 9999, fontSize: 11, padding: 6, background: '#000', color: '#fff' }}>
+      v{process.env.NEXT_PUBLIC_OTA_VERSION || '?'} | {status}
+    </div>
+  );
 }
