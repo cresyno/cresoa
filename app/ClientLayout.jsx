@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import TessaFloatingWidget from '@/components/support/TessaFloatingWidget';
 import MobileApiRewrite from '@/components/MobileApiRewrite';
 import OfflineBanner from '@/components/OfflineBanner';
+import OtaUpdater from '@/components/OtaUpdater';
 import { clearOfflineCache } from '@/lib/offlineCache';
 import { useFeatureFlag } from '@/lib/useFeatureFlag';
 import { supabase } from '@/lib/supabaseClient';
@@ -123,6 +124,7 @@ export default function ClientLayout({ children }) {
     <>
       <MobileApiRewrite />
       <OfflineBanner />
+      <OtaUpdater />
       {children}
       {pathname?.startsWith('/dashboard') && !isTessaPage && tessaAiEnabled && (
         <Suspense fallback={null}>

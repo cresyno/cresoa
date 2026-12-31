@@ -23,7 +23,6 @@ jobs:
 
       - name: Force Mobile Config & Cleanup
         run: |
-          # Force the correct next.config.js on the server (deprecated keys removed)
           cat << 'EOF' > next.config.js
           /** @type {import('next').NextConfig} */
           const nextConfig = {
@@ -33,32 +32,29 @@ jobs:
           module.exports = nextConfig;
           EOF
 
-          # Move API outside the app folder (static export can't include server routes)
           mv app/api ./api_backup
 
-          # Delete sitemaps
           rm -f app/sitemap.js app/sitemap.ts
 
-          # Delete edge-runtime image routes (ImageResponse not supported with output: export)
           rm -f app/opengraph-image.tsx app/opengraph-image.ts app/opengraph-image.jsx app/opengraph-image.js
           rm -f app/twitter-image.tsx app/twitter-image.ts app/twitter-image.jsx app/twitter-image.js
           rm -f app/icon.tsx app/icon.ts app/icon.jsx app/icon.js
           rm -f app/apple-icon.tsx app/apple-icon.ts app/apple-icon.jsx app/apple-icon.js
 
-          # Delete public marketing/auth routes not needed in the mobile app
           rm -rf app/track app/accept-beta app/accept-invite app/beta app/verify-email
           rm -rf app/debug-business app/faq app/fashion app/forgot-password app/learn
           rm -rf app/payments-setup app/pricing app/printing app/repairs app/reset-password
           rm -rf "app/[slug]"
           find app/dashboard -mindepth 1 -maxdepth 1 -type d ! -name '\[sector\]' -exec rm -rf {} +
+
       - name: Build Next.js
-        run: BUILD_TARGET=mobile npm run build
+        run: BUILD_TARGET=mobile NEXT_PUBLIC_OTA_VERSION="1.0.${GITHUB_RUN_NUMBER}" npm run build
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           NEXT_PUBLIC_SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
           NEXT_PUBLIC_APP_URL: ${{ secrets.NEXT_PUBLIC_APP_URL }}
-      
+
       - name: Sync Capacitor
         run: npx cap sync android
 
@@ -72,3 +68,33 @@ jobs:
         with:
           name: app-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish OTA bundle
+        if: github.ref == 'refs/heads/test-capacitor-native'
+        env:
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          VERSION="1.0.${GITHUB_RUN_NUMBER}"
+          ZIP="dist-${VERSION}.zip"
+          (cd out && zip -qr "../${ZIP}" .)
+          CHECKSUM=$(sha256sum "${ZIP}" | awk '{print $1}')
+          echo "Uploading ${ZIP} (sha256 ${CHECKSUM})"
+          curl -fsS -X POST \
+            "${SUPABASE_URL}/storage/v1/object/ota/bundles/${ZIP}" \
+            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "Content-Type: application/zip" \
+            -H "x-upsert: true" \
+            --data-binary "@${ZIP}"
+          PUBLIC_URL="${SUPABASE_URL}/storage/v1/object/public/ota/bundles/${ZIP}"
+          printf '{"version":"%s","url":"%s","checksum":"%s","commit":"%s","built_at":"%s"}\n' \
+            "${VERSION}" "${PUBLIC_URL}" "${CHECKSUM}" "${GITHUB_SHA}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > manifest.json
+          curl -fsS -X POST \
+            "${SUPABASE_URL}/storage/v1/object/ota/manifest.json" \
+            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "Content-Type: application/json" \
+            -H "x-upsert: true" \
+            --data-binary "@manifest.json"
