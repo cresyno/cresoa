@@ -25,6 +25,22 @@ export async function GET(req) {
     if (!business) return fail('Business not found', 404);
     if (!isFeatureAvailable(business.plan || 'free', 'groups')) return fail('PLAN_LOCKED', 403);
 
+    const id = new URL(req.url).searchParams.get('id');
+    if (id) {
+      const { data: group } = await supabaseAdmin
+        .from('group_orders')
+        .select('id, group_name, due_date, coordinator:coordinator_customer_id(name, phone)')
+        .eq('id', id).eq('business_id', business.id).maybeSingle();
+      if (!group) return fail('Group not found', 404);
+      const { data: members, error: membersError } = await supabaseAdmin
+        .from('orders')
+        .select('id, title, price, amount_paid, current_status, customer:customer_id(name, phone)')
+        .eq('group_order_id', id).eq('business_id', business.id)
+        .order('created_at', { ascending: false });
+      if (membersError) throw membersError;
+      return NextResponse.json({ success: true, group, members });
+    }
+
     const { data: groups, error } = await supabaseAdmin
       .from('group_orders')
       .select('id, group_name, due_date, status, created_at, coordinator:coordinator_customer_id(name, phone)')

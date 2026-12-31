@@ -123,7 +123,7 @@ export default function GroupsListClient() {
           </div>
         )}
         {shown.map((g) => (
-          <div key={g.id} onClick={() => router.push(`/dashboard/groups/${g.id}`)}
+          <div key={g.id} onClick={() => router.push(`/dashboard/${sector}/group-orders/view?id=${g.id}`)}
             className={`${card} active:scale-[0.98] transition-transform cursor-pointer`}>
             <div className="flex justify-between items-start gap-2 mb-3">
               <div className="min-w-0">
