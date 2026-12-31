@@ -41,5 +41,6 @@ export default function OtaUpdater() {
     })();
     return () => { cancelled = true; };
   }, []);
-  return null;
+  const v = process.env.NEXT_PUBLIC_OTA_VERSION;
+  return v ? <div style={{ position: "fixed", right: 8, bottom: 80, zIndex: 9999, fontSize: 11, opacity: 0.6, pointerEvents: "none" }}>v{v}</div> : null;
 }
